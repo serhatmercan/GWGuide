@@ -1,6 +1,9 @@
 # CLAUDE.md — GWGuide
 
 Coding rules: docs/Gateway-Development-Rules.md (planned; until it exists, follow the existing files).
+ABAP code follows ABAPGuide's docs/ABAP-Development-Rules.md
+(https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md);
+cite rules by number.
 
 ## Purpose and scope
 - Practical classic SAP Gateway reference: SEGW, `MPC_EXT` / `DPC_EXT`,
@@ -71,12 +74,9 @@ Coding rules: docs/Gateway-Development-Rules.md (planned; until it exists, follo
   ...) are aligned in the planned pass; do not add new ones.
 - Entity types singular PascalCase (`Header`); sets add `Set`, value helps
   `VHSet` (`MaterialGroupVHSet`); navigation `<Source>To<Target>Nav`.
-- ABAP naming follows SAP's Clean ABAP style guide: descriptive names
-  without type or scope prefixes (`sales_orders`, not `lt_vbak`).
-  Exceptions: names fixed by a signature you do not own (SEGW-generated
-  methods and types such as `io_tech_request_context`, `et_entityset`,
-  `er_entity` and `ts_<entity>`, BAPI and function module interfaces,
-  inherited or interface methods) stay as they are. Existing examples are
+- ABAP naming per ABAPGuide Rules 2.1–2.6. SEGW-generated names such as
+  `io_tech_request_context`, `et_entityset`, `er_entity` and
+  `ts_<entity>` stay as generated (Rule 2.4). Existing examples are
   migrated in the planned pass; legacy-labelled examples keep their
   construct but use current naming.
 - Comments: `"` with `" ---` rules, numbered steps `" 1) ...`, ASCII
