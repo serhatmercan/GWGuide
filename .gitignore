@@ -2,3 +2,9 @@
 .claude/
 .DS_Store
 Thumbs.db
+
+# AI session logs and reports live outside the repository
+.ai-log/
+
+# Editor workspace files name local systems, clients and users
+*.code-workspace
