@@ -40,11 +40,10 @@ DATA(lv_user) = sy-uname.
 " ---------------------------------------------------------------------
 " 2) REQUEST METADATA - diagnostics only, never identity
 "
-" NEEDS OFFICIAL VERIFICATION: /IWBEP/CL_MGW_REQUEST is a concrete
-" framework class, not a released API. Down-casting to it can break on
-" upgrade, and ?= raises CX_SY_MOVE_CAST_ERROR if the runtime ever
-" supplies a different implementation. Verify the supported way to read
-" request details on your SAP_GWFND release before relying on this.
+" NOT A RELEASED API - verify in your system. /IWBEP/CL_MGW_REQUEST is a
+" concrete framework class. Down-casting to it can break on upgrade, and
+" ?= raises CX_SY_MOVE_CAST_ERROR if the runtime ever supplies a
+" different implementation.
 " ---------------------------------------------------------------------
 DATA lo_request TYPE REF TO /iwbep/cl_mgw_request.
 
