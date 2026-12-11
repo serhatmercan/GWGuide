@@ -281,8 +281,9 @@ The business logic lives in `zcl_zsm_` classes behind interfaces, which ABAP Uni
 ```abap
 " ✅ the DPC maps; the class decides
 METHOD headerset_get_entity.
-  DATA(order_id) = CONV zsm_e_order_id( it_key_tab[ name = 'OrderId' ]-value ).
-  er_entity = CORRESPONDING #( order_reader->read( order_id ) ).
+  DATA header_key TYPE zcl_zsm_mpc=>ts_header.
+  io_tech_request_context->get_converted_keys( IMPORTING es_key_values = header_key ).
+  er_entity = CORRESPONDING #( order_reader->read( header_key-order_id ) ).
 ENDMETHOD.
 ```
 
