@@ -19,9 +19,8 @@
 *& local call needs no commit. A function module called WITH a destination
 *& runs in its own LUW on the target system and is committed on that
 *& destination - in a standalone request only, after the E/A/X check (GW
-*& Rules 5.4, 6.4). Example 2 still commits in both branches: the local
-*& commit contradicts GW Rule 6.3 and is removed in a planned pass. See
-*& the root README, "Transaction Handling (SAP LUW)".
+*& Rules 5.4, 6.4). Example 2 therefore commits on the remote branch
+*& only. See the root README, "Transaction Handling (SAP LUW)".
 *&---------------------------------------------------------------------
 
 *&---------------------------------------------------------------------
@@ -39,13 +38,18 @@
     " Read the request payload.
     TRY.
         io_data_provider->read_entry_data( IMPORTING es_data = ls_data ).
-      CATCH /iwbep/cx_mgw_tech_exception INTO DATA(lx_tech).
-        lo_message_container->add_message_text_only( iv_msg_type = 'E'
-                                                     iv_msg_text = 'Request payload could not be read' ).
+      CATCH /iwbep/cx_mgw_tech_exception.
+        " A malformed payload is a client error. The framework's exception
+        " is not passed as previous: its text would reach the error
+        " details of the response (GW Rule 5.5).
+        " zsm_msg 003: Request payload could not be read
+        lo_message_container->add_message( iv_msg_type   = 'E'
+                                           iv_msg_id     = 'ZSM_MSG'
+                                           iv_msg_number = '003' ).
 
         RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
                                 message_container = lo_message_container
-                                previous          = lx_tech ).
+                                http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
     ENDTRY.
 
     " Keys arrive separately from the payload and carry the conversion exit
@@ -90,13 +94,18 @@
     " 1) Payload and keys.
     TRY.
         io_data_provider->read_entry_data( IMPORTING es_data = ls_data ).
-      CATCH /iwbep/cx_mgw_tech_exception INTO DATA(lx_tech).
-        lo_message_container->add_message_text_only( iv_msg_type = 'E'
-                                                     iv_msg_text = 'Request payload could not be read' ).
+      CATCH /iwbep/cx_mgw_tech_exception.
+        " A malformed payload is a client error. The framework's exception
+        " is not passed as previous: its text would reach the error
+        " details of the response (GW Rule 5.5).
+        " zsm_msg 003: Request payload could not be read
+        lo_message_container->add_message( iv_msg_type   = 'E'
+                                           iv_msg_id     = 'ZSM_MSG'
+                                           iv_msg_number = '003' ).
 
         RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
                                 message_container = lo_message_container
-                                previous          = lx_tech ).
+                                http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
     ENDTRY.
 
     io_tech_request_context->get_converted_keys( IMPORTING es_key_values = ls_keys ).
@@ -121,6 +130,8 @@
 
           lv_subrc = sy-subrc.
         CATCH cx_root INTO DATA(lx_root).
+          " The text is kept for the log in step 3, never for the
+          " response (GW Rule 5.5).
           lv_subrc   = 1001.
           lv_exc_msg = lx_root->get_text( ).
       ENDTRY.
@@ -143,13 +154,15 @@
     "    exception, and do not expose raw internal text to the client.
     " ---------------------------------------------------------------
     IF lv_subrc <> 0.
-      lo_message_container->add_message_text_only(
-          iv_msg_type = 'E'
-          iv_msg_text = 'The backend system could not be reached. Please contact support.' ).
-
-      " lv_exc_msg holds the RFC error text. Write it to your application
-      " log / the Gateway error log - never into the HTTP response, where
-      " it can disclose program, table and structure names.
+      " <-- WRITE lv_exc_msg TO THE APPLICATION LOG HERE.
+      "     It holds the RFC or exception text, which can disclose program,
+      "     table and structure names - never put it into the response
+      "     (GW Rule 5.5, ABAPGuide Rule 8.8; ABAPGuide
+      "     18-Debugging/README.md, "Application Log (BAL)").
+      " zsm_msg 009: The backend system could not be reached. Please contact support.
+      lo_message_container->add_message( iv_msg_type   = 'E'
+                                         iv_msg_id     = 'ZSM_MSG'
+                                         iv_msg_number = '009' ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_tech_exception(
                               message_container = lo_message_container ).
@@ -175,23 +188,26 @@
     OR line_exists( lt_return[ type = 'A' ] )
     OR line_exists( lt_return[ type = 'X' ] ).
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container ).
+                              message_container = lo_message_container
+                              http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
     ENDIF.
 
     " ---------------------------------------------------------------
     " STANDALONE REQUEST ONLY - DO NOT COPY INTO CHANGESET PROCESSING
     "
-    " Remote branch (GW Rule 6.4): the call ran in its own LUW on the
+    " Remote branch only (GW Rule 6.4): the call ran in its own LUW on the
     " target system, so the commit is issued THERE - hence iv_rfc_dest.
-    " Local branch: the framework commits the request's LUW (GW Rule 6.3).
-    " The commit for an initial destination contradicts that rule and is
-    " removed in a planned pass.
+    " Local branch: no commit. The framework commits the request's LUW
+    " (GW Rules 6.1, 6.3).
     "
     " commit_work( ) is the helper of the SEGW-generated DPC. In the source
     " read for the GW rules it calls BAPI_TRANSACTION_COMMIT - locally for
     " an initial or NONE destination, otherwise on the given destination.
+    " That is why the call sits inside the remote check.
     " VERSION-DEPENDENT: commit_work( ).
     " ---------------------------------------------------------------
-    me->/iwbep/if_sb_dpc_comm_services~commit_work( iv_rfc_dest = lv_destination ).
+    IF lv_destination IS NOT INITIAL AND lv_destination <> 'NONE'.
+      me->/iwbep/if_sb_dpc_comm_services~commit_work( iv_rfc_dest = lv_destination ).
+    ENDIF.
 
   ENDMETHOD.
