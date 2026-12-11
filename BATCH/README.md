@@ -127,19 +127,25 @@ transaction ownership rule differs from a standalone request:
   `CHANGESET_PROCESS`), which own the transaction across the whole changeset, rather than in
   the individual CRUD methods.
 
-By contrast, a **standalone (non-`$batch`) request** reaches a single CRUD method, and there
-the application logic may need to own the commit/rollback decision — depending on the API and
-on whether processing is local or remote. That is the case the two commit examples in this
-repository demonstrate, and both say so explicitly:
-[`CreateDeepEntity.abap`](../DPC_EXT/METHODS/CreateDeepEntity.abap),
-[`UpdateEntity.abap`](../DPC_EXT/METHODS/UpdateEntity.abap). **Their commit must not be copied
-into changeset processing.**
+By contrast, a **standalone (non-`$batch`) request** calls one CRUD method directly, without
+the changeset methods, and the framework commits it after a successful request. The CRUD method
+therefore never commits, inside a changeset or outside one
+([`../docs/Gateway-Development-Rules.md`](../docs/Gateway-Development-Rules.md), Rules 6.1–6.3).
+The only commit left to the application is a remote `BAPI_TRANSACTION_COMMIT` on its own
+destination, and never inside a changeset with several operations (Rule 6.4).
 
-See the root README, [Transaction Handling (SAP LUW)](../README.md#transaction-handling-sap-luw).
+The commit examples in
+[`../DPC_EXT/METHODS/CreateDeepEntity.abap`](../DPC_EXT/METHODS/CreateDeepEntity.abap) and
+[`../DPC_EXT/METHODS/UpdateEntity.abap`](../DPC_EXT/METHODS/UpdateEntity.abap) still commit
+locally. They are corrected in a planned pass; do not copy their commit.
 
-> The exact changeset lifecycle contract — which methods the framework calls, in what order,
-> and what it does on failure — is release-specific. **NEEDS OFFICIAL VERIFICATION** against
-> your SAP_GWFND release before relying on a particular behaviour.
+The root README section
+[`../README.md#transaction-handling-sap-luw`](../README.md#transaction-handling-sap-luw)
+explains the background.
+
+> ⚠️ **VERSION-DEPENDENT: changeset lifecycle.** Rules 6.1–6.3 describe the order of the
+> changeset methods and the commit or rollback after `CHANGESET_END`, read for one release.
+> Check the request processing of your `SAP_GWFND` release before relying on it.
 
 ## Testing
 
@@ -149,6 +155,7 @@ See the root README, [Transaction Handling (SAP LUW)](../README.md#transaction-h
 
 ## Related
 
-- [Transaction handling](../README.md#transaction-handling-sap-luw)
-- [OData V2 URI reference](../ODATA/README.md)
-- [Gateway error handling](../DPC_EXT/METHODS/Exception.abap)
+- [`../docs/Gateway-Development-Rules.md`](../docs/Gateway-Development-Rules.md) — Rules 6.1–6.4 and section 9 on changesets and `$batch`
+- [`../README.md#transaction-handling-sap-luw`](../README.md#transaction-handling-sap-luw) — transaction handling in a Gateway service
+- [`../ODATA/README.md`](../ODATA/README.md) — OData V2 URI syntax of the inner requests
+- [`../DPC_EXT/METHODS/Exception.abap`](../DPC_EXT/METHODS/Exception.abap) — error handling inside an operation
