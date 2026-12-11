@@ -31,29 +31,43 @@
 
     DATA(lo_message_container) = mo_context->get_message_container( ).
 
+    " An entity without a stream is an operation the service does not
+    " offer: answer 501, as the framework does (GW Rule 4.1).
     IF io_tech_request_context->get_entity_type_name( ) <> 'Document'.
-      lo_message_container->add_message_text_only( iv_msg_type = 'E'
-                                                   iv_msg_text = 'Stream read is not supported for this entity' ).
+      " zsm_msg 004: Operation &1 is not supported for entity &2
+      lo_message_container->add_message( iv_msg_type   = 'E'
+                                         iv_msg_id     = 'ZSM_MSG'
+                                         iv_msg_number = '004'
+                                         iv_msg_v1     = 'GET_STREAM'
+                                         iv_msg_v2     = CONV #( io_tech_request_context->get_entity_type_name( ) ) ).
 
-      RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container ).
+      RAISE EXCEPTION NEW /iwbep/cx_mgw_tech_exception(
+                              message_container = lo_message_container
+                              http_status_code  = /iwbep/cx_mgw_tech_exception=>gcs_http_status_codes-not_implemented ).
     ENDIF.
 
     " ---------------------------------------------------------------
-    " 1) Key from the URI. it_key_tab carries the EXTERNAL value, so the
-    "    conversion exit still applies.
+    " 1) Key from the URI (GW Rule 4.4). get_converted_keys( ) returns it
+    "    in the INTERNAL format, conversion exit already applied. It is
+    "    still untrusted input - see step 2.
     " ---------------------------------------------------------------
-    DATA(lv_document_id) = CONV doknr( VALUE #( it_key_tab[ name = 'DocumentID' ]-value OPTIONAL ) ).
+    DATA ls_keys TYPE zcl_zsm_mpc=>ts_document.
+
+    io_tech_request_context->get_converted_keys( IMPORTING es_key_values = ls_keys ).
+
+    DATA(lv_document_id) = CONV doknr( ls_keys-document_id ).
 
     IF lv_document_id IS INITIAL.
-      lo_message_container->add_message_text_only( iv_msg_type = 'E'
-                                                   iv_msg_text = 'Document key is missing in the request' ).
+      " zsm_msg 002: Key &1 is missing in the request
+      lo_message_container->add_message( iv_msg_type   = 'E'
+                                         iv_msg_id     = 'ZSM_MSG'
+                                         iv_msg_number = '002'
+                                         iv_msg_v1     = 'DocumentID' ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container ).
+                              message_container = lo_message_container
+                              http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
     ENDIF.
-
-    lv_document_id = |{ lv_document_id ALPHA = IN }|.
 
     " ---------------------------------------------------------------
     " 2) <-- BUSINESS AUTHORIZATION CHECK FOR lv_document_id BELONGS HERE.
@@ -69,16 +83,20 @@
 
     " ---------------------------------------------------------------
     " 4) Not found -> OData V2 expects 404, not an empty HTTP 200.
-    "    Raise a business exception with a clear message, and pass
-    "    http_status_code = gcs_http_status_codes-not_found: the business
-    "    exception has no default HTTP status (GW Rules 4.5, 5.1).
+    "    Raise a business exception that names the key, with an explicit
+    "    404: the business exception has no default HTTP status (GW Rules
+    "    4.5, 5.1).
     " ---------------------------------------------------------------
     IF NOT line_exists( lt_documents[ 1 ] ).
-      lo_message_container->add_message_text_only( iv_msg_type = 'E'
-                                                   iv_msg_text = 'Document not found' ).
+      " zsm_msg 001: Entry with key &1 not found
+      lo_message_container->add_message( iv_msg_type   = 'E'
+                                         iv_msg_id     = 'ZSM_MSG'
+                                         iv_msg_number = '001'
+                                         iv_msg_v1     = CONV #( lv_document_id ) ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container ).
+                              message_container = lo_message_container
+                              http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-not_found ).
     ENDIF.
 
     DATA(ls_document) = lt_documents[ 1 ].
@@ -111,15 +129,20 @@
               cx_fp_runtime_usage INTO DATA(lx_fp).
 
           " Infrastructure failure -> technical exception (5xx-class), not
-          " a business error. The internal text stays in the log, not in
-          " the HTTP response.
-          lo_message_container->add_message_text_only(
-              iv_msg_type = 'E'
-              iv_msg_text = 'The document could not be prepared. Please contact support.' ).
+          " a business error. The internal text goes to the log, not into
+          " the response: lx_fp is NOT passed as previous, because the
+          " framework would put its text and class name into the error
+          " details (GW Rule 5.5).
+          " <-- WRITE lx_fp TO THE APPLICATION LOG HERE.
+          "     ABAPGuide Rule 8.8; ABAPGuide 18-Debugging/README.md,
+          "     "Application Log (BAL)".
+          " zsm_msg 010: The request could not be processed. Please contact support.
+          lo_message_container->add_message( iv_msg_type   = 'E'
+                                             iv_msg_id     = 'ZSM_MSG'
+                                             iv_msg_number = '010' ).
 
           RAISE EXCEPTION NEW /iwbep/cx_mgw_tech_exception(
-                                  message_container = lo_message_container
-                                  previous          = lx_fp ).
+                                  message_container = lo_message_container ).
       ENDTRY.
     ENDIF.
 
