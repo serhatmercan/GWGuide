@@ -1,6 +1,6 @@
 # Gateway Development Rules
 
-> 📝 **Status:** sections 0–6 adopted; sections 7–13 (security, media streams, `$batch`, destinations, performance, testing, quality gates) are planned. 11 statements still to be verified, marked **[verify]**.
+> 📝 **Status:** sections 0–6 adopted; sections 7–13 (security, media streams, `$batch`, destinations, performance, testing, quality gates) are planned. 12 statements still to be verified, marked **[verify]**.
 
 ## 0 Purpose and Status
 
@@ -308,7 +308,7 @@ This is a team rule.
 
 When `GET_ENTITY` or `GET_STREAM` finds nothing, raise `/IWBEP/CX_MGW_BUSI_EXCEPTION` with a message that names the key. An empty `er_entity` returns HTTP 200 with empty content, and a Fiori object page then shows an empty screen without an explanation.
 
-OData V2 expects HTTP 404 for a missing resource. `/IWBEP/CX_MGW_BUSI_EXCEPTION` has an attribute for the HTTP status code, with the allowed values as constants of the class ([/IWBEP/CX_MGW_BUSI_EXCEPTION](https://help.sap.com/docs/SAP_NETWEAVER_AS_ABAP_751_IP/68bf513362174d54b58cddec28794093/f2a126519eff236ee10000000a445394.html)).
+OData V2 expects HTTP 404 for a missing resource. `/IWBEP/CX_MGW_BUSI_EXCEPTION` has the attribute `HTTP_STATUS_CODE`, and the class documentation points to the constants `CS_HTTP_STATUS_CODES` for the supported values ([/IWBEP/CX_MGW_BUSI_EXCEPTION](https://help.sap.com/doc/saphelp_ssb/1.0/en-US/af/b714c925b24a5e9740d19283956ae3/content.htm)).
 
 > ⚠️ **VERSION-DEPENDENT: HTTP status constants.** Which status codes the class offers depends on the release. Check the constants of the class in your system before you set one.
 
@@ -325,6 +325,8 @@ This is a team rule.
 The business logic raises exceptions of its own hierarchy below `zcx_zsm_`, according to [ABAPGuide Rule 6.2](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#62-build-your-own-exception-hierarchy-below-zcx_zsm_). It knows nothing about Gateway, so ABAP Unit can test it.
 
 The DPC catches them at the boundary and raises the Gateway exception that matches (5.1). It keeps the original as `previous`, according to [ABAPGuide Rule 6.8](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#68-keep-the-cause-when-converting-an-exception-pass-it-as-previous). Both Gateway exception classes accept `previous` in their constructor **[verify]**.
+
+SAP's documentation says that each exception of the exception chain is mapped to an error detail entry of the response ([Error Response Control for Backend Data Provider](https://help.sap.com/doc/saphelp_ssb/1.0/en-US/91/76cadd9a784baeab108d61f54e2601/content.htm)). So the text of a `previous` exception can reach the consumer. A `zcx_zsm_` exception takes its text from `zsm_msg` (ABAPGuide Rule 6.4), which is written for users, so it may appear there. An unexpected system exception may not; see 5.5.
 
 ```abap
 " ✅ own exception inside, Gateway exception at the boundary
@@ -361,15 +363,15 @@ The cookbook file [`../DPC_EXT/METHODS/Exception.abap`](../DPC_EXT/METHODS/Excep
 | The request is wrong or the business rejects it: missing key, not found, validation failed, BAPI returned an error | `/IWBEP/CX_MGW_BUSI_EXCEPTION` |
 | The system could not do its job: destination not reachable, RFC communication failure, unexpected runtime error | `/IWBEP/CX_MGW_TECH_EXCEPTION` |
 
-SAP's documentation defines business errors through `/IWBEP/CX_MGW_BUSI_EXCEPTION` and technical errors through `/IWBEP/CX_MGW_TECH_EXCEPTION`, or subclasses of them ([Error Response Control for Backend Data Provider](https://help.sap.com/docs/SAP_NETWEAVER_AS_ABAP_752/68bf513362174d54b58cddec28794093/95fd2651c294256ee10000000a445394.html)). The business exception leads to a client error (4xx) and the technical one to a server error (5xx) **[verify: the default status codes on your release]**.
+SAP's documentation defines business errors through `/IWBEP/CX_MGW_BUSI_EXCEPTION` and technical errors through `/IWBEP/CX_MGW_TECH_EXCEPTION`, or subclasses of them ([Error Response Control for Backend Data Provider](https://help.sap.com/doc/saphelp_ssb/1.0/en-US/91/76cadd9a784baeab108d61f54e2601/content.htm)). The business exception leads to a client error (4xx) and the technical one to a server error (5xx). The documentation read for these rules does not state the default status codes **[verify: the default status codes on your release]**.
 
 Monitoring, alerts, client retries and support depend on the difference. Do not report a system failure as a business error, or the reverse.
 
 ### 5.2 Fill the message container before raising, and pass it to the exception
 
-Add the messages to the message container (`mo_context->get_message_container( )`), then raise with `message_container`. One message can be marked as the leading message; its code and text become the error code and message of the response. Each container entry becomes an error detail and is written to the Gateway error log ([Error Response Control for Backend Data Provider](https://help.sap.com/docs/SAP_NETWEAVER_AS_ABAP_752/68bf513362174d54b58cddec28794093/95fd2651c294256ee10000000a445394.html), [/IWBEP/IF_MESSAGE_CONTAINER](https://help.sap.com/docs/ABAP_PLATFORM_NEW/68bf513362174d54b58cddec28794093/01a226519eff236ee10000000a445394.html)).
+Add the messages to the message container (`mo_context->get_message_container( )`), then raise with `message_container`. When a message container is used, the message text of the error response is the leading message of the container. Without a container, it is the exception text ([/IWBEP/CX_MGW_BUSI_EXCEPTION](https://help.sap.com/doc/saphelp_ssb/1.0/en-US/af/b714c925b24a5e9740d19283956ae3/content.htm)). The error code is the T100 message class and number of the error message ([Error Response Control for Backend Data Provider](https://help.sap.com/doc/saphelp_ssb/1.0/en-US/91/76cadd9a784baeab108d61f54e2601/content.htm)).
 
-An exception raised with an empty container gives the consumer a generic error, and the real reason is lost.
+An exception raised without messages tells the consumer nothing about the real reason.
 
 ```abap
 " ✅
@@ -407,7 +409,14 @@ ENDIF.
 
 An empty `CATCH` in a DPC turns a failure into HTTP 200 with empty content. The UI then shows "no data" instead of an error ([ABAPGuide Rule 6.7](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#67-never-leave-a-catch-block-empty)). Detecting an error and only logging it is the same mistake: if you do not raise, the consumer believes the operation succeeded.
 
-The text of an unexpected exception (`get_text( )` of a `CX_ROOT` instance) can show program, table and field names. Do not put it into the message container. Return a message the user can act on, and keep the exception as `previous` (4.7), so that the short dump and the log still hold the details ([ABAPGuide Rule 8.8](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#88-log-no-secrets-and-no-personal-data-beyond-what-the-purpose-needs)).
+The text of an unexpected exception (`get_text( )` of a `CX_ROOT` instance) can show program, table and field names. Do not put it into the message container. Return a message the user can act on ([ABAPGuide Rule 8.8](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#88-log-no-secrets-and-no-personal-data-beyond-what-the-purpose-needs)).
+
+Every exception of the chain is mapped to an error detail of the response (4.7). Whether that includes the text of a non-Gateway exception such as `CX_SY_OPEN_SQL_DB` is not yet checked **[verify: the error details of a chain with a system exception on your release]**. Until it is checked:
+
+- write the unexpected exception to the application log, with its text;
+- raise `/IWBEP/CX_MGW_TECH_EXCEPTION` with a safe message and **without** the system exception as `previous`.
+
+This limits [ABAPGuide Rule 6.8](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#68-keep-the-cause-when-converting-an-exception-pass-it-as-previous) at the Gateway boundary: the cause is kept in the log, not in the chain. Own `zcx_zsm_` exceptions keep travelling as `previous` (4.7).
 
 This is a team rule.
 
