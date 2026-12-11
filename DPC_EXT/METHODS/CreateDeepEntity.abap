@@ -18,9 +18,7 @@
 *& TRANSACTION (SAP LUW)
 *& The framework commits a standalone request after this method returns
 *& without an exception, and a changeset after CHANGESET_END (GW Rules
-*& 6.1, 6.3). This method therefore issues no commit. The commit_work( )
-*& call below contradicts GW Rule 6.3 and is removed in a planned pass -
-*& do not copy it.
+*& 6.1, 6.3). This method therefore issues no commit.
 *&
 *& Validate the business return table FIRST and raise on failure (GW Rule
 *& 5.4). A failed request is not rolled back by the framework, so it must
@@ -46,13 +44,18 @@
         " ---------------------------------------------------------------
         TRY.
             io_data_provider->read_entry_data( IMPORTING es_data = ls_deep ).
-          CATCH /iwbep/cx_mgw_tech_exception INTO DATA(lx_tech).
-            lo_message_container->add_message_text_only( iv_msg_type = 'E'
-                                                         iv_msg_text = 'Request payload could not be read' ).
+          CATCH /iwbep/cx_mgw_tech_exception.
+            " The framework's exception is not passed as previous: its
+            " text would reach the error details of the response (GW
+            " Rule 5.5).
+            " zsm_msg 003: Request payload could not be read
+            lo_message_container->add_message( iv_msg_type   = 'E'
+                                               iv_msg_id     = 'ZSM_MSG'
+                                               iv_msg_number = '003' ).
 
             RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
                                     message_container = lo_message_container
-                                    previous          = lx_tech ).
+                                    http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
         ENDTRY.
 
         " ---------------------------------------------------------------
@@ -82,7 +85,7 @@
         ENDIF.
 
         " ---------------------------------------------------------------
-        " 5) TRANSACTION DECISION - the important part.
+        " 5) SUCCESS DECISION - the important part.
         "    E (error) and A (abort) mean the operation failed; X is
         "    treated as a failure too, as a defensive check (ABAPGuide
         "    Rule 6.9, GW Rule 5.4). On failure: surface the messages and
@@ -96,22 +99,14 @@
         OR line_exists( lt_return[ type = 'A' ] )
         OR line_exists( lt_return[ type = 'X' ] ).
           RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                                  message_container = lo_message_container ).
+                                  message_container = lo_message_container
+                                  http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
         ENDIF.
 
-        " ---------------------------------------------------------------
-        " CONTRADICTS GW RULE 6.3 - DO NOT COPY. REMOVED IN A PLANNED PASS.
-        "
-        " The framework commits this standalone request itself after the
-        " method returns (GW Rule 6.3). Inside a changeset with several
-        " operations a commit here breaks the changeset's atomicity (GW
-        " Rule 6.1).
-        "
-        " commit_work( ) is the helper of the SEGW-generated DPC. In the
-        " source read for the GW rules it calls BAPI_TRANSACTION_COMMIT.
-        " VERSION-DEPENDENT: commit_work( ).
-        " ---------------------------------------------------------------
-        me->/iwbep/if_sb_dpc_comm_services~commit_work( ).
+        " No commit here: the framework commits this request after the
+        " method returns, and a changeset after CHANGESET_END (GW Rules
+        " 6.1, 6.3). A commit inside a changeset with several operations
+        " would break its atomicity.
 
         " ---------------------------------------------------------------
         " 6) Return the CREATED entity, not the request payload, so the
@@ -125,11 +120,19 @@
 
       WHEN OTHERS.
         " An unsupported deep-create target must not return an empty 201.
+        " It is an operation the service does not offer: answer 501, as
+        " the framework does (GW Rule 4.1).
         DATA(lo_msg) = mo_context->get_message_container( ).
-        lo_msg->add_message_text_only( iv_msg_type = 'E'
-                                       iv_msg_text = |Deep create is not supported for entity { iv_entity_name }| ).
+        " zsm_msg 004: Operation &1 is not supported for entity &2
+        lo_msg->add_message( iv_msg_type   = 'E'
+                             iv_msg_id     = 'ZSM_MSG'
+                             iv_msg_number = '004'
+                             iv_msg_v1     = 'CREATE_DEEP_ENTITY'
+                             iv_msg_v2     = CONV #( iv_entity_name ) ).
 
-        RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception( message_container = lo_msg ).
+        RAISE EXCEPTION NEW /iwbep/cx_mgw_tech_exception(
+                                message_container = lo_msg
+                                http_status_code  = /iwbep/cx_mgw_tech_exception=>gcs_http_status_codes-not_implemented ).
     ENDCASE.
 
   ENDMETHOD.
