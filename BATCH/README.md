@@ -134,10 +134,10 @@ therefore never commits, inside a changeset or outside one
 The only commit left to the application is a remote `BAPI_TRANSACTION_COMMIT` on its own
 destination, and never inside a changeset with several operations (Rule 6.4).
 
-The commit examples in
-[`../DPC_EXT/METHODS/CreateDeepEntity.abap`](../DPC_EXT/METHODS/CreateDeepEntity.abap) and
-[`../DPC_EXT/METHODS/UpdateEntity.abap`](../DPC_EXT/METHODS/UpdateEntity.abap) still commit
-locally. They are corrected in a planned pass; do not copy their commit.
+[`../DPC_EXT/METHODS/CreateDeepEntity.abap`](../DPC_EXT/METHODS/CreateDeepEntity.abap) shows
+a create without a commit;
+[`../DPC_EXT/METHODS/UpdateEntity.abap`](../DPC_EXT/METHODS/UpdateEntity.abap) commits only on
+its remote branch, under the standalone banner.
 
 The root README section
 [`../README.md#transaction-handling-sap-luw`](../README.md#transaction-handling-sap-luw)
