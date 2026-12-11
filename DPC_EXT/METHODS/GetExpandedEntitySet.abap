@@ -79,15 +79,20 @@
 
         " ---------------------------------------------------------------
         " 3) Backend failure must NOT become an empty HTTP 200.
+        "    Check E, A and X (GW Rule 5.4).
         " ---------------------------------------------------------------
         DATA(lo_message_container) = mo_context->get_message_container( ).
 
-        IF lv_error = abap_true OR line_exists( lt_return[ type = 'E' ] ).
+        IF lv_error = abap_true
+        OR line_exists( lt_return[ type = 'E' ] )
+        OR line_exists( lt_return[ type = 'A' ] )
+        OR line_exists( lt_return[ type = 'X' ] ).
           lo_message_container->add_messages_from_bapi( it_bapi_messages          = lt_return
                                                         iv_add_to_response_header = abap_true ).
 
           RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                                  message_container = lo_message_container ).
+                                  message_container = lo_message_container
+                                  http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
         ENDIF.
 
         " ---------------------------------------------------------------
