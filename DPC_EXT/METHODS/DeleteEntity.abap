@@ -27,24 +27,29 @@
   METHOD xxxset_delete_entity.
 
     " ---------------------------------------------------------------
-    " 1) Key extraction.
-    "    it_key_tab carries the EXTERNAL key value, so the conversion exit
-    "    must still be applied. get_converted_keys( ) does this for you and
-    "    is the preferred route - see GetEntity.abap.
+    " 1) Key extraction (GW Rule 4.4).
+    "    get_converted_keys( ) fills the generated key structure in the
+    "    INTERNAL format - the conversion exit is already applied, so the
+    "    value can go straight into the WHERE clause. The key is still
+    "    untrusted input: check it, then check authorization (step 2).
     " ---------------------------------------------------------------
-    DATA(lv_material) = CONV matnr( VALUE #( it_key_tab[ name = 'Material' ]-value OPTIONAL ) ).
+    DATA ls_keys TYPE zcl_zsm_mpc=>ts_xxx.
+
+    io_tech_request_context->get_converted_keys( IMPORTING es_key_values = ls_keys ).
 
     DATA(lo_message_container) = mo_context->get_message_container( ).
 
-    IF lv_material IS INITIAL.
-      lo_message_container->add_message_text_only( iv_msg_type = 'E'
-                                                   iv_msg_text = 'Key is missing in the request' ).
+    IF ls_keys-material IS INITIAL.
+      " zsm_msg 002: Key &1 is missing in the request
+      lo_message_container->add_message( iv_msg_type   = 'E'
+                                         iv_msg_id     = 'ZSM_MSG'
+                                         iv_msg_number = '002'
+                                         iv_msg_v1     = 'Material' ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container ).
+                              message_container = lo_message_container
+                              http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
     ENDIF.
-
-    lv_material = |{ lv_material ALPHA = IN }|.
 
     " ---------------------------------------------------------------
     " 2) <-- BUSINESS AUTHORIZATION CHECK BELONGS HERE.
@@ -58,22 +63,26 @@
     "    composite key, a WHERE clause on one field deletes every matching
     "    row - an OData DELETE must affect exactly the addressed entity.
     " ---------------------------------------------------------------
-    DELETE FROM zsm_t_data WHERE material = lv_material.
+    DELETE FROM zsm_t_data WHERE material = @ls_keys-material.
 
     " ---------------------------------------------------------------
     " 4) Not found.
     "    OData V2 expects 404 for a DELETE on a non-existent resource.
     "    Without this check, deleting the same key twice succeeds twice.
-    "    Raise a business exception with a clear message, and pass the
-    "    status explicitly: the business exception has no default HTTP
-    "    status (GW Rules 4.5, 5.1).
+    "    Raise a business exception that names the key, with an explicit
+    "    404: the business exception has no default HTTP status (GW Rules
+    "    4.5, 5.1).
     " ---------------------------------------------------------------
     IF sy-subrc <> 0.
-      lo_message_container->add_message_text_only( iv_msg_type = 'E'
-                                                   iv_msg_text = 'Entity not found' ).
+      " zsm_msg 001: Entry with key &1 not found
+      lo_message_container->add_message( iv_msg_type   = 'E'
+                                         iv_msg_id     = 'ZSM_MSG'
+                                         iv_msg_number = '001'
+                                         iv_msg_v1     = CONV #( ls_keys-material ) ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container ).
+                              message_container = lo_message_container
+                              http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-not_found ).
     ENDIF.
 
   ENDMETHOD.
