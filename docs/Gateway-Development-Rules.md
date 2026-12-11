@@ -512,7 +512,7 @@ So a CRUD method never commits, in a standalone request as in a changeset (6.1).
 - raise as soon as a check fails;
 - write through the business class, which can register its changes in the update task instead of writing directly.
 
-The cookbook files [`../DPC_EXT/METHODS/CreateDeepEntity.abap`](../DPC_EXT/METHODS/CreateDeepEntity.abap) and [`../DPC_EXT/METHODS/UpdateEntity.abap`](../DPC_EXT/METHODS/UpdateEntity.abap) still commit in the method. They are corrected in the planned pass.
+The cookbook file [`../DPC_EXT/METHODS/CreateDeepEntity.abap`](../DPC_EXT/METHODS/CreateDeepEntity.abap) shows a create without a commit; [`../DPC_EXT/METHODS/UpdateEntity.abap`](../DPC_EXT/METHODS/UpdateEntity.abap) commits only on its remote branch (6.4).
 
 > ⚠️ **VERSION-DEPENDENT: commit of a standalone request.** Read in the source of `/IWBEP/CL_MGW_LOCAL_HANDLER` on one sandbox release. Check the request processing of your `SAP_GWFND` release before you rely on it.
 >
@@ -697,7 +697,7 @@ Switch defer mode on in `CHANGESET_BEGIN` only when `CHANGESET_PROCESS` is redef
 
 ## 10 Destinations and System Alias
 
-Rule 2.7 states the principle. This section adds what the DPC does with the destination; the cookbook file [`../DESTINATION/Destination.abap`](../DESTINATION/Destination.abap) is revised in a planned pass.
+Rule 2.7 states the principle. This section adds what the DPC does with the destination; the cookbook file [`../DESTINATION/Destination.abap`](../DESTINATION/Destination.abap) shows the three ways in use.
 
 ### 10.1 Get the RFC destination from the framework's system-alias routing
 
