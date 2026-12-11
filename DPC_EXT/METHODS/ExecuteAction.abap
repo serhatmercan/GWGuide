@@ -52,12 +52,17 @@
     "    HTTP 200 - that hides a modelling/typo error from the caller.
     " ---------------------------------------------------------------
     IF iv_action_name <> 'GetData'.
-      lo_message_container->add_message_text_only(
-          iv_msg_type = 'E'
-          iv_msg_text = |Function import { iv_action_name } is not supported| ).
+      " An operation the service does not offer: answer 501, as the
+      " framework does (GW Rule 4.1).
+      " zsm_msg 005: Function import &1 is not supported
+      lo_message_container->add_message( iv_msg_type   = 'E'
+                                         iv_msg_id     = 'ZSM_MSG'
+                                         iv_msg_number = '005'
+                                         iv_msg_v1     = CONV #( iv_action_name ) ).
 
-      RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container ).
+      RAISE EXCEPTION NEW /iwbep/cx_mgw_tech_exception(
+                              message_container = lo_message_container
+                              http_status_code  = /iwbep/cx_mgw_tech_exception=>gcs_http_status_codes-not_implemented ).
     ENDIF.
 
     " ---------------------------------------------------------------
@@ -73,11 +78,15 @@
     io_tech_request_context->get_converted_parameters( IMPORTING es_parameter_values = ls_parameters ).
 
     IF ls_parameters-key IS INITIAL.
-      lo_message_container->add_message_text_only( iv_msg_type = 'E'
-                                                   iv_msg_text = 'Parameter KEY is required' ).
+      " zsm_msg 006: Parameter &1 is required
+      lo_message_container->add_message( iv_msg_type   = 'E'
+                                         iv_msg_id     = 'ZSM_MSG'
+                                         iv_msg_number = '006'
+                                         iv_msg_v1     = 'KEY' ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container ).
+                              message_container = lo_message_container
+                              http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
     ENDIF.
 
     " Raw parameters, if you need the external value exactly as sent:
@@ -98,7 +107,8 @@
 
     " ---------------------------------------------------------------
     " 5) Messages first, then the decision.
-    "    E / A / X all mean failure - checking only 'E' misses aborts.
+    "    E and A mean failure; X is treated as a failure too, as a
+    "    defensive check (GW Rule 5.4). Checking only 'E' misses aborts.
     "    Populate the container BEFORE raising and pass it to the
     "    exception, otherwise the client gets a generic Gateway error and
     "    the real messages are lost.
@@ -110,7 +120,8 @@
     OR line_exists( lt_return[ type = 'A' ] )
     OR line_exists( lt_return[ type = 'X' ] ).
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container ).
+                              message_container = lo_message_container
+                              http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
     ENDIF.
 
     " ---------------------------------------------------------------
@@ -139,12 +150,17 @@
     DATA(lo_message_container) = mo_context->get_message_container( ).
 
     IF iv_action_name <> 'CheckMaterial'.
-      lo_message_container->add_message_text_only(
-          iv_msg_type = 'E'
-          iv_msg_text = |Function import { iv_action_name } is not supported| ).
+      " An operation the service does not offer: answer 501, as the
+      " framework does (GW Rule 4.1).
+      " zsm_msg 005: Function import &1 is not supported
+      lo_message_container->add_message( iv_msg_type   = 'E'
+                                         iv_msg_id     = 'ZSM_MSG'
+                                         iv_msg_number = '005'
+                                         iv_msg_v1     = CONV #( iv_action_name ) ).
 
-      RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container ).
+      RAISE EXCEPTION NEW /iwbep/cx_mgw_tech_exception(
+                              message_container = lo_message_container
+                              http_status_code  = /iwbep/cx_mgw_tech_exception=>gcs_http_status_codes-not_implemented ).
     ENDIF.
 
     DATA ls_parameters TYPE zcl_zsm_mpc_ext=>ts_checkmaterial_params.
@@ -152,11 +168,15 @@
     io_tech_request_context->get_converted_parameters( IMPORTING es_parameter_values = ls_parameters ).
 
     IF ls_parameters-material IS INITIAL.
-      lo_message_container->add_message_text_only( iv_msg_type = 'E'
-                                                   iv_msg_text = 'Parameter MATERIAL is required' ).
+      " zsm_msg 006: Parameter &1 is required
+      lo_message_container->add_message( iv_msg_type   = 'E'
+                                         iv_msg_id     = 'ZSM_MSG'
+                                         iv_msg_number = '006'
+                                         iv_msg_v1     = 'MATERIAL' ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container ).
+                              message_container = lo_message_container
+                              http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
     ENDIF.
 
     " <-- BUSINESS AUTHORIZATION CHECK BELONGS HERE.
@@ -172,14 +192,19 @@
       CATCH cx_root INTO DATA(lx_root).
         " An unexpected failure is TECHNICAL, not a business rejection,
         " and its raw text must not reach the client - it can disclose
-        " program, table and structure names.
-        lo_message_container->add_message_text_only(
-            iv_msg_type = 'E'
-            iv_msg_text = 'The check could not be performed. Please contact support.' ).
+        " program, table and structure names. That includes PREVIOUS: the
+        " framework puts the text and class name of every exception in the
+        " chain into the error details (GW Rule 5.5).
+        " <-- WRITE lx_root TO THE APPLICATION LOG HERE.
+        "     ABAPGuide Rule 8.8; ABAPGuide 18-Debugging/README.md,
+        "     "Application Log (BAL)".
+        " zsm_msg 010: The request could not be processed. Please contact support.
+        lo_message_container->add_message( iv_msg_type   = 'E'
+                                           iv_msg_id     = 'ZSM_MSG'
+                                           iv_msg_number = '010' ).
 
         RAISE EXCEPTION NEW /iwbep/cx_mgw_tech_exception(
-                                message_container = lo_message_container
-                                previous          = lx_root ).
+                                message_container = lo_message_container ).
     ENDTRY.
 
     copy_data_to_ref( EXPORTING is_data = ls_result
