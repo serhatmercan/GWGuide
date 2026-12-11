@@ -55,10 +55,10 @@ Example entity type `Document` (media, see below):
 | `CreatedBy` | | `Edm.String` | 12 | `CREATED_BY` |
 | `Url` | | `Edm.String` | 255 | `URL` |
 
-> **The `Creatable` / `Updatable` / `Deletable` flags are metadata, not security.**
-> They shape the `$metadata` document and what a Fiori UI renders. They do **not** prevent a
-> direct HTTP request. Business authorization must be enforced in `DPC_EXT` or in the
-> BAPI/function module it calls. See the root README, *Security & Authorization Boundary*.
+> 🔐 **Model flags are metadata, not security.** The `Creatable` / `Updatable` / `Deletable`
+> flags shape the `$metadata` document and what a Fiori UI renders; they do **not** prevent a
+> direct HTTP request. Enforce business authorization in `DPC_EXT` or in the BAPI/function
+> module it calls (GW Rules 3.3 and 7.1).
 
 Property flags are set in `MPC_EXT` with `set_filterable( )`, `set_sortable( )`,
 `set_updatable( )`; entity-set-level flags with `set_creatable( )`, `set_deletable( )`,
@@ -193,3 +193,10 @@ GET /sap/opu/odata/sap/ZSM_SRV/$metadata
 Everything modelled here — entity types, keys, complex types, associations, navigation
 properties, function imports, media flags and `sap:` annotations — appears there. When a
 value help or a label does not show up in a Fiori app, `$metadata` is the first place to look.
+
+## Related
+
+- [`../docs/Gateway-Development-Rules.md`](../docs/Gateway-Development-Rules.md) — naming (section 2), model rules (section 3) and media streams (section 8)
+- [`../MPC_EXT/METHODS/Define.abap`](../MPC_EXT/METHODS/Define.abap) — model additions in `DEFINE`
+- [`../MPC_EXT/TYPES/Types.abap`](../MPC_EXT/TYPES/Types.abap) — deep structures for deep insert and expand
+- [`../README.md#security--authorization-boundary`](../README.md#security--authorization-boundary) — why model flags do not authorize
