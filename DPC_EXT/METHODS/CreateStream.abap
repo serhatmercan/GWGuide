@@ -6,15 +6,19 @@
 *& Independent reference method body. Types and FM ZSM_CREATE_DMS are
 *& placeholders for your own artefacts.
 *&
-*& Triggered by:  POST .../DocumentSet   with a binary body,
-*&                Content-Type: <mime>, Slug: <file name>
+*& Triggered by:  POST .../HeaderSet('0000000001')/HeaderToDocumentNav
+*&                with a binary body, Content-Type: <mime>,
+*&                Slug: <file name>
+*& The POST creates a new document, so the request has no key of its own:
+*& the business key is the key of the SOURCE entity in the URI.
 *& Requires the entity type to be flagged as media in the model -
 *& see DATA_MODEL/README.md.
 *&
 *& TRUST MODEL - THE IMPORTANT PART
-*&   IT_KEY_TAB          comes from the REQUEST URI. It is the addressed
+*&   SOURCE KEY          comes from the REQUEST URI. It is the addressed
 *&                       business key. Use THIS to decide what the upload
-*&                       is attached to.
+*&                       is attached to. Read it with
+*&                       get_converted_source_keys( ) (GW Rule 4.4).
 *&   IV_SLUG             is the client-supplied "Slug" HTTP HEADER. It is
 *&                       metadata only - a suggested file name. It is
 *&                       fully attacker-controllable.
@@ -43,28 +47,45 @@
 
     IF iv_entity_name <> 'Document'.
       " An unsupported stream target must not return an empty HTTP 201.
-      lo_message_container->add_message_text_only(
-          iv_msg_type = 'E'
-          iv_msg_text = |Stream create is not supported for entity { iv_entity_name }| ).
+      " It is an operation the service does not offer: answer 501, as the
+      " framework does (GW Rule 4.1).
+      " zsm_msg 004: Operation &1 is not supported for entity &2
+      lo_message_container->add_message( iv_msg_type   = 'E'
+                                         iv_msg_id     = 'ZSM_MSG'
+                                         iv_msg_number = '004'
+                                         iv_msg_v1     = 'CREATE_STREAM'
+                                         iv_msg_v2     = CONV #( iv_entity_name ) ).
 
-      RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container ).
+      RAISE EXCEPTION NEW /iwbep/cx_mgw_tech_exception(
+                              message_container = lo_message_container
+                              http_status_code  = /iwbep/cx_mgw_tech_exception=>gcs_http_status_codes-not_implemented ).
     ENDIF.
 
     " ---------------------------------------------------------------
     " 1) BUSINESS KEY - from the URI, never from the Slug header.
+    "    The source key of the navigation, in the INTERNAL format with
+    "    the conversion exit applied (GW Rule 4.4). get_converted_keys( )
+    "    returns nothing here: the target of the POST has no key yet.
+    "    VERSION-DEPENDENT: get_converted_source_keys( ) - check the
+    "    interface of io_tech_request_context in your system.
     " ---------------------------------------------------------------
-    DATA(lv_key) = CONV zsm_key( VALUE #( it_key_tab[ name = 'Key' ]-value OPTIONAL ) ).
+    DATA ls_source_keys TYPE zcl_zsm_mpc=>ts_header.
+
+    io_tech_request_context->get_converted_source_keys( IMPORTING es_key_values = ls_source_keys ).
+
+    DATA(lv_key) = CONV zsm_key( ls_source_keys-key ).
 
     IF lv_key IS INITIAL.
-      lo_message_container->add_message_text_only( iv_msg_type = 'E'
-                                                   iv_msg_text = 'Key is missing in the request' ).
+      " zsm_msg 002: Key &1 is missing in the request
+      lo_message_container->add_message( iv_msg_type   = 'E'
+                                         iv_msg_id     = 'ZSM_MSG'
+                                         iv_msg_number = '002'
+                                         iv_msg_v1     = 'Key' ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container ).
+                              message_container = lo_message_container
+                              http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
     ENDIF.
-
-    lv_key = |{ lv_key ALPHA = IN }|.
 
     " ---------------------------------------------------------------
     " 2) <-- BUSINESS AUTHORIZATION CHECK FOR lv_key BELONGS HERE.
@@ -111,11 +132,14 @@
     DATA(lv_content)   = is_media_resource-value.
 
     IF lv_content IS INITIAL.
-      lo_message_container->add_message_text_only( iv_msg_type = 'E'
-                                                   iv_msg_text = 'The uploaded file is empty' ).
+      " zsm_msg 007: The uploaded file is empty
+      lo_message_container->add_message( iv_msg_type   = 'E'
+                                         iv_msg_id     = 'ZSM_MSG'
+                                         iv_msg_number = '007' ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container ).
+                              message_container = lo_message_container
+                              http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
     ENDIF.
 
     DATA(lt_allowed_mime) = VALUE string_table( ( `application/pdf` )
@@ -123,12 +147,15 @@
                                                 ( `image/jpeg`      ) ).
 
     IF NOT line_exists( lt_allowed_mime[ table_line = lv_mime_type ] ).
-      lo_message_container->add_message_text_only(
-          iv_msg_type = 'E'
-          iv_msg_text = |Content type { lv_mime_type } is not accepted| ).
+      " zsm_msg 008: Content type &1 is not accepted
+      lo_message_container->add_message( iv_msg_type   = 'E'
+                                         iv_msg_id     = 'ZSM_MSG'
+                                         iv_msg_number = '008'
+                                         iv_msg_v1     = CONV #( lv_mime_type ) ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container ).
+                              message_container = lo_message_container
+                              http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-unsupported_media_type ).
     ENDIF.
 
     " ---------------------------------------------------------------
@@ -168,7 +195,8 @@
     OR line_exists( lt_return[ type = 'A' ] )
     OR line_exists( lt_return[ type = 'X' ] ).
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container ).
+                              message_container = lo_message_container
+                              http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
     ENDIF.
 
     " ---------------------------------------------------------------
