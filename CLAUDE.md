@@ -1,6 +1,7 @@
 # CLAUDE.md — GWGuide
 
-Coding rules: docs/Gateway-Development-Rules.md (planned; until it exists, follow the existing files).
+Coding rules: docs/Gateway-Development-Rules.md (GW Rules); this file
+repeats some of them in short form, and the rules file wins.
 ABAP code follows ABAPGuide's docs/ABAP-Development-Rules.md
 (https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md);
 cite rules by number.
@@ -21,9 +22,8 @@ cite rules by number.
   UIGuide (https://github.com/serhatmercan/UIGuide).
 - Service URLs, system aliases, hostnames, client numbers, user names and
   screenshots of real systems never appear. Use `example.sap.system`,
-  `DEV` / `QAS` / `PRD`, `EXAMPLE_RFC_*`, `JDOE`. Existing conflicts
-  (`sap-client=100`, `TextElements.png`, "Description (TR)" columns) are
-  fixed in the planned pass.
+  `DEV` / `QAS` / `PRD`, `EXAMPLE_RFC_*`, `JDOE`, `sap-client=<client>`;
+  sample company code `CC01`, plant `PL01`.
 
 ## Structure
 - Upper-case topic folders (`DPC_EXT/METHODS/`, `ODATA/`); code files
@@ -50,16 +50,18 @@ cite rules by number.
 - Markdown: ``> **Lifecycle:** `LABEL`. <one or two sentences>`` and
   `> ⚠️ **VERSION-DEPENDENT: <feature>.** <text>`; in `.abap` comments
   `VERSION-DEPENDENT: <feature>.`.
-- Existing `NEEDS OFFICIAL VERIFICATION` markers are split in the planned
-  pass; add no new ones. Release-dependent behaviour becomes
-  `VERSION-DEPENDENT`; an API that is not released gets
+- Unverified points are labelled, never guessed (GW Rule 1.4).
+  Release-dependent behaviour is `VERSION-DEPENDENT`; an API that is not
+  released gets
   ``> 📝 **Not a released API.** Verify availability and stability in your system.``
   (in `.abap` comments: `NOT A RELEASED API - verify in your system.`).
 - Callouts: `> ⚠️` pitfalls, `> 💡` tips, `> 📝` notes, `> 🔐` security,
-  each with a bold lead and one idea. Existing emoji-free callouts are
-  migrated in the planned pass.
+  each with a bold lead and one idea.
 - Code warnings are upper-case banners:
-  `" <-- BUSINESS AUTHORIZATION CHECK BELONGS HERE.` and `" STANDALONE REQUEST ONLY - DO NOT COPY INTO CHANGESET PROCESSING`.
+  `" <-- BUSINESS AUTHORIZATION CHECK BELONGS HERE.`,
+  `" <-- WRITE lx_root TO THE APPLICATION LOG HERE.` and
+  `" STANDALONE REQUEST ONLY - DO NOT COPY INTO CHANGESET PROCESSING`.
+  A counter-example is commented out under `" WRONG - DO NOT COPY.`
 
 ## Code examples
 - Fences: ```` ```abap ````, ```` ```http ```` (raw requests), ```` ```json ````
@@ -73,7 +75,8 @@ cite rules by number.
 - Variant placeholders (`EXAMPLE_SRV`, `ZSM_EXAMPLE`, `zcl_zsm_001_mpc_ext`,
   ...) are aligned in the planned pass; do not add new ones.
 - Entity types singular PascalCase (`Header`); sets add `Set`, value helps
-  `VHSet` (`MaterialGroupVHSet`); navigation `<Source>To<Target>Nav`.
+  `VHSet` (`MaterialGroupVHSet`); navigation `<Source>To<Target>Nav`
+  (GW Rules 2.4-2.6).
 - ABAP naming per ABAPGuide Rules 2.1–2.6. SEGW-generated names such as
   `io_tech_request_context`, `et_entityset`, `er_entity` and
   `ts_<entity>` stay as generated (Rule 2.4). Existing examples are
@@ -84,15 +87,19 @@ cite rules by number.
 - Mark where business authorization belongs; never invent an authorization
   object. Identity is `sy-uname`, never a header; URI keys, Slug and MIME
   type are untrusted. Model flags are metadata, not security; a
-  state-changing function import is `POST`.
+  state-changing function import is `POST` (GW Rules 3.3, 3.4, 4.4,
+  7.1, 7.2, 8.1).
 - CRUD methods never issue `COMMIT WORK`, `ROLLBACK WORK` or a local
   `BAPI_TRANSACTION_COMMIT`; the framework commits every request (GW Rules
   6.1, 6.3). The standalone banner marks only a remote
   `BAPI_TRANSACTION_COMMIT DESTINATION`, after the `E` / `A` / `X` check
   (GW Rule 6.4). Changesets use the `CHANGESET_*` lifecycle methods.
-- Fill the message container before raising; `..._BUSI_EXCEPTION` for
-  business, `..._TECH_EXCEPTION` for technical faults. No empty `CATCH`,
-  no raw exception text in a response.
+- Read keys with `get_converted_keys( )` (GW Rule 4.4).
+- Fill the message container with `add_message( )` and a `zsm_msg` message
+  before raising; `..._BUSI_EXCEPTION` with an explicit `http_status_code`
+  for business, `..._TECH_EXCEPTION` for technical faults. No empty
+  `CATCH`, no raw exception text in a response, no system exception as
+  `previous` (GW Rules 4.5, 5.1-5.5).
 
 ## Links
 - Relative links only; link text is the href in backticks
