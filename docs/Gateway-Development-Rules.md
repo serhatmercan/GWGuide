@@ -1,6 +1,6 @@
 # Gateway Development Rules
 
-> 📝 **Status:** sections 0–6 adopted; sections 7–13 (security, media streams, `$batch`, destinations, performance, testing, quality gates) are planned. 12 statements still to be verified, marked **[verify]**.
+> 📝 **Status:** sections 0–6 adopted; sections 7–13 (security, media streams, `$batch`, destinations, performance, testing, quality gates) are planned. 7 statements still to be verified, marked **[verify]**.
 
 ## 0 Purpose and Status
 
@@ -8,7 +8,7 @@
 
 These rules cover what GWGuide teaches: classic SAP Gateway services built in the Service Builder (SEGW), their `MPC_EXT` and `DPC_EXT` classes, and OData V2. They are numbered so that reviews can cite them instead of arguing from taste.
 
-Facts about the Gateway framework come from SAP's documentation on help.sap.com, such as what a method does by default and who issues a commit. When a rule and the documentation disagree on a fact, the documentation wins and the rule gets fixed. This is the same principle as [ABAPGuide Rule 0.1](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#01-treat-this-document-as-the-team-rule-set-for-abap-code).
+Facts about the Gateway framework come from SAP's documentation on help.sap.com, such as what a method does by default and who issues a commit. Where the documentation is silent, a fact may come from reading the framework's source in a sandbox system. Such a rule names the class and method it rests on and carries `VERSION-DEPENDENT` (1.4). When a rule and the documentation disagree on a fact, the documentation wins and the rule gets fixed. This is the same principle as [ABAPGuide Rule 0.1](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#01-treat-this-document-as-the-team-rule-set-for-abap-code).
 
 A rule that rests on team practice rather than on the documentation says so: *This is a team rule.*
 
@@ -254,7 +254,14 @@ A component with another name stays empty, without an error. This is the most fr
 
 ### 4.1 Redefine only the methods you implement, in `DPC_EXT`
 
-Redefine a CRUD, query, stream or function-import method in `zcl_zsm_dpc_ext`. Leave every method you do not implement as generated. A generated method that is not redefined answers with a "not implemented" error **[verify: the exception class on your release]**. That is the correct answer for an operation the service does not offer.
+Redefine a CRUD, query, stream or function-import method in `zcl_zsm_dpc_ext`. Leave every method you do not implement as generated. A generated method that is not redefined answers with a "not implemented" error. That is the correct answer for an operation the service does not offer.
+
+In the source read for these rules, two layers produce that error:
+
+- The per-entity-set methods of the generated `zcl_zsm_dpc`, such as `HEADERSET_DELETE_ENTITY`, raise `/IWBEP/CX_MGW_NOT_IMPL_EXC` with the text ID `METHOD_NOT_IMPLEMENTED`. This class is a subclass of `/IWBEP/CX_MGW_TECH_EXCEPTION`, and its HTTP status defaults to 501.
+- The interface methods of the superclass `/IWBEP/CL_MGW_ABS_DATA`, such as `CREATE_ENTITY` or `CHANGESET_PROCESS`, raise `/IWBEP/CX_MGW_TECH_EXCEPTION` with the same text ID. That HTTP status defaults to 500 (5.1).
+
+> ⚠️ **VERSION-DEPENDENT: not-implemented exceptions.** Read in the source of one sandbox release. Check the generated `zcl_zsm_dpc` of your own service.
 
 Call `super` only when you want the generated behaviour, for example the generated `GET_ENTITYSET` of a value help that reads a DDIC search help. Do not call `super` and then discard its result.
 
@@ -298,7 +305,13 @@ This is a team rule.
 
 ### 4.4 Read keys in their internal format; treat every key as untrusted input
 
-`io_tech_request_context->get_converted_keys( )` returns the keys after the conversion exits of their data elements. `get_keys( )` returns the external values as sent **[verify: the conversion behaviour of both methods on your release]**. Use the converted keys for database reads, for example a material number stored with leading zeros.
+`io_tech_request_context->get_converted_keys( )` fills a key structure and converts each key inbound, according to its property in the model, for example through the conversion exit of the data element. A property flagged for no conversion is copied unchanged. `get_keys( )` returns the name-value pairs of the request without any conversion. Use the converted keys for database reads, for example a material number stored with leading zeros.
+
+On a navigation request whose target differs from its source, both methods return nothing. Read the source keys there instead.
+
+> ⚠️ **VERSION-DEPENDENT: key conversion.** Read in the source of `/IWBEP/CL_MGW_REQUEST` and `/IWBEP/CL_MGW_REQ_KEY_CONVERT` on one sandbox release.
+>
+> 📝 **Not a released API.** Verify availability and stability in your system.
 
 A key in the URL is chosen by the caller and can be enumerated. Check that it exists, and check the caller's authorization for this object, before returning or changing data (3.3).
 
@@ -308,13 +321,17 @@ This is a team rule.
 
 When `GET_ENTITY` or `GET_STREAM` finds nothing, raise `/IWBEP/CX_MGW_BUSI_EXCEPTION` with a message that names the key. An empty `er_entity` returns HTTP 200 with empty content, and a Fiori object page then shows an empty screen without an explanation.
 
-OData V2 expects HTTP 404 for a missing resource. `/IWBEP/CX_MGW_BUSI_EXCEPTION` has the attribute `HTTP_STATUS_CODE`, and the class documentation points to the constants `CS_HTTP_STATUS_CODES` for the supported values ([/IWBEP/CX_MGW_BUSI_EXCEPTION](https://help.sap.com/doc/saphelp_ssb/1.0/en-US/af/b714c925b24a5e9740d19283956ae3/content.htm)).
+OData V2 expects HTTP 404 for a missing resource. `/IWBEP/CX_MGW_BUSI_EXCEPTION` has the attribute `HTTP_STATUS_CODE`, and the class documentation points to the constants `CS_HTTP_STATUS_CODES` for the supported values ([/IWBEP/CX_MGW_BUSI_EXCEPTION](https://help.sap.com/doc/saphelp_ssb/1.0/en-US/af/b714c925b24a5e9740d19283956ae3/content.htm)). In the source read for these rules, the constants are named `GCS_HTTP_STATUS_CODES`, with `not_found` for 404.
 
 > ⚠️ **VERSION-DEPENDENT: HTTP status constants.** Which status codes the class offers depends on the release. Check the constants of the class in your system before you set one.
 
 ### 4.6 Declare every expansion you resolve in `et_expanded_tech_clauses`
 
-A redefined `GET_EXPANDED_ENTITY` or `GET_EXPANDED_ENTITYSET` that resolves an `$expand` itself must report it in `et_expanded_tech_clauses`, such as `HEADERTOITEMNAV`. Otherwise the framework resolves the same navigation again, through the navigation's own methods. The response then holds the data twice or is slow **[verify: the clause format on your release]**.
+A redefined `GET_EXPANDED_ENTITY` or `GET_EXPANDED_ENTITYSET` that resolves an `$expand` itself must report it in `et_expanded_tech_clauses`. Each entry is an expand path written with the technical (ABAP) names of the navigation properties, such as `HEADERTOITEMNAV`.
+
+The framework builds an expand tree from these entries and marks the matching branches as handled. Every branch that is not marked is read again through the navigation's own methods, one call per entity, and fills the deep structure a second time. The older parameter `et_expanded_clauses` takes external names and is marked obsolete in the framework's code.
+
+> ⚠️ **VERSION-DEPENDENT: expand handling.** Read in the source of `/IWBEP/CL_MGW_ABS_DATA` and `/IWBEP/CL_MGW_EXPAND_NODE` on one sandbox release.
 
 Resolve an expansion yourself only when one read is clearly cheaper than the framework's calls per entity. Otherwise leave `$expand` to the framework.
 
@@ -324,9 +341,9 @@ This is a team rule.
 
 The business logic raises exceptions of its own hierarchy below `zcx_zsm_`, according to [ABAPGuide Rule 6.2](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#62-build-your-own-exception-hierarchy-below-zcx_zsm_). It knows nothing about Gateway, so ABAP Unit can test it.
 
-The DPC catches them at the boundary and raises the Gateway exception that matches (5.1). It keeps the original as `previous`, according to [ABAPGuide Rule 6.8](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#68-keep-the-cause-when-converting-an-exception-pass-it-as-previous). Both Gateway exception classes accept `previous` in their constructor **[verify]**.
+The DPC catches them at the boundary and raises the Gateway exception that matches (5.1). It keeps the original as `previous`, according to [ABAPGuide Rule 6.8](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#68-keep-the-cause-when-converting-an-exception-pass-it-as-previous). The constructors of `/IWBEP/CX_MGW_BUSI_EXCEPTION` and `/IWBEP/CX_MGW_TECH_EXCEPTION` both have the optional parameter `previous` and pass it to their common superclass `/IWBEP/CX_MGW_BASE_EXCEPTION`.
 
-SAP's documentation says that each exception of the exception chain is mapped to an error detail entry of the response ([Error Response Control for Backend Data Provider](https://help.sap.com/doc/saphelp_ssb/1.0/en-US/91/76cadd9a784baeab108d61f54e2601/content.htm)). So the text of a `previous` exception can reach the consumer. A `zcx_zsm_` exception takes its text from `zsm_msg` (ABAPGuide Rule 6.4), which is written for users, so it may appear there. An unexpected system exception may not; see 5.5.
+SAP's documentation says that each exception of the exception chain is mapped to an error detail entry of the response ([Error Response Control for Backend Data Provider](https://help.sap.com/doc/saphelp_ssb/1.0/en-US/91/76cadd9a784baeab108d61f54e2601/content.htm)). The framework's code confirms it (5.5): each entry carries the text of one exception and its class name. A `zcx_zsm_` exception takes its text from `zsm_msg` (ABAPGuide Rule 6.4), which is written for users, so it may appear there. An unexpected system exception may not; see 5.5.
 
 ```abap
 " ✅ own exception inside, Gateway exception at the boundary
@@ -338,8 +355,10 @@ TRY.
                                     iv_msg_id     = 'ZSM_MSG'
                                     iv_msg_number = '001'
                                     iv_msg_v1     = CONV #( order_id ) ).
-    RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception( message_container = message_container
-                                                      previous          = not_found ).
+    RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
+      message_container = message_container
+      http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-not_found
+      previous          = not_found ).
 ENDTRY.
 
 " ❌ the business class raises a Gateway exception: it now depends on Gateway
@@ -363,7 +382,16 @@ The cookbook file [`../DPC_EXT/METHODS/Exception.abap`](../DPC_EXT/METHODS/Excep
 | The request is wrong or the business rejects it: missing key, not found, validation failed, BAPI returned an error | `/IWBEP/CX_MGW_BUSI_EXCEPTION` |
 | The system could not do its job: destination not reachable, RFC communication failure, unexpected runtime error | `/IWBEP/CX_MGW_TECH_EXCEPTION` |
 
-SAP's documentation defines business errors through `/IWBEP/CX_MGW_BUSI_EXCEPTION` and technical errors through `/IWBEP/CX_MGW_TECH_EXCEPTION`, or subclasses of them ([Error Response Control for Backend Data Provider](https://help.sap.com/doc/saphelp_ssb/1.0/en-US/91/76cadd9a784baeab108d61f54e2601/content.htm)). The business exception leads to a client error (4xx) and the technical one to a server error (5xx). The documentation read for these rules does not state the default status codes **[verify: the default status codes on your release]**.
+SAP's documentation defines business errors through `/IWBEP/CX_MGW_BUSI_EXCEPTION` and technical errors through `/IWBEP/CX_MGW_TECH_EXCEPTION`, or subclasses of them ([Error Response Control for Backend Data Provider](https://help.sap.com/doc/saphelp_ssb/1.0/en-US/91/76cadd9a784baeab108d61f54e2601/content.htm)). The business exception leads to a client error (4xx) and the technical one to a server error (5xx).
+
+In the source read for these rules:
+
+- The constructor of `/IWBEP/CX_MGW_TECH_EXCEPTION` sets `http_status_code` to 500 when none is given.
+- `/IWBEP/CX_MGW_BUSI_EXCEPTION` has no default. Its status stays empty in the exception and in the error header passed on by the backend. Which status the consumer finally receives is decided later, on the hub side **[verify: the HTTP status of a business exception raised without `http_status_code` on your release]**.
+
+So pass `http_status_code` from the class's `gcs_http_status_codes` whenever you raise the business exception, such as `not_found` (4.5) or `bad_request`. Do not rely on a default.
+
+> ⚠️ **VERSION-DEPENDENT: status code defaults.** Read in the constructors of both classes on one sandbox release.
 
 Monitoring, alerts, client retries and support depend on the difference. Do not report a system failure as a business error, or the reverse.
 
@@ -376,7 +404,9 @@ An exception raised without messages tells the consumer nothing about the real r
 ```abap
 " ✅
 message_container->add_messages_from_bapi( it_bapi_messages = bapi_messages ).
-RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception( message_container = message_container ).
+RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
+  message_container = message_container
+  http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
 
 " ❌ the consumer sees a generic error
 RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception( ).
@@ -394,14 +424,16 @@ This is a team rule.
 
 Pass all messages to the container, including success, warning and information messages, so that the UI can show them. Then decide: a message of type `E` (error) or `A` (abort) means failure. Treat `X` as a failure too, as a defensive check, according to [ABAPGuide Rule 6.9](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#69-turn-sy-subrc-and-bapi-return-tables-into-exceptions-at-the-boundary). Checking only `E` misses aborts.
 
-Only after this check may the operation count as successful, and only then may a commit happen where 6.3 allows one.
+Only after this check may the operation count as successful, and only then may a remote commit happen where 6.4 allows one.
 
 ```abap
 " ✅
 IF line_exists( bapi_messages[ type = 'E' ] )
 OR line_exists( bapi_messages[ type = 'A' ] )
 OR line_exists( bapi_messages[ type = 'X' ] ).
-  RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception( message_container = message_container ).
+  RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
+    message_container = message_container
+    http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
 ENDIF.
 ```
 
@@ -411,12 +443,16 @@ An empty `CATCH` in a DPC turns a failure into HTTP 200 with empty content. The 
 
 The text of an unexpected exception (`get_text( )` of a `CX_ROOT` instance) can show program, table and field names. Do not put it into the message container. Return a message the user can act on ([ABAPGuide Rule 8.8](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#88-log-no-secrets-and-no-personal-data-beyond-what-the-purpose-needs)).
 
-Every exception of the chain is mapped to an error detail of the response (4.7). Whether that includes the text of a non-Gateway exception such as `CX_SY_OPEN_SQL_DB` is not yet checked **[verify: the error details of a chain with a system exception on your release]**. Until it is checked:
+Every exception of the chain is mapped to an error detail of the response (4.7). In the source read for these rules, `/IWBEP/CL_MGW_HANDLER_UTIL=>HANDLE_EXCEPTION` follows `previous` to the end of the chain. For each exception it adds a detail with `get_text( )` and the exception's class name, whatever the class. So a system exception such as `CX_SY_OPEN_SQL_DB` passed as `previous` sends its text and its class name to the consumer. Therefore:
 
 - write the unexpected exception to the application log, with its text;
 - raise `/IWBEP/CX_MGW_TECH_EXCEPTION` with a safe message and **without** the system exception as `previous`.
 
 This limits [ABAPGuide Rule 6.8](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#68-keep-the-cause-when-converting-an-exception-pass-it-as-previous) at the Gateway boundary: the cause is kept in the log, not in the chain. Own `zcx_zsm_` exceptions keep travelling as `previous` (4.7).
+
+> ⚠️ **VERSION-DEPENDENT: error details from the exception chain.** Read in the source of one sandbox release.
+>
+> 📝 **Not a released API.** Verify availability and stability in your system.
 
 This is a team rule.
 
@@ -424,7 +460,7 @@ This is a team rule.
 
 ## 6 Transaction (SAP LUW)
 
-A modifying OData request changes data in one SAP LUW. [ABAPGuide Rule 7.10](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#710-let-the-top-level-caller-own-the-transaction-reusable-units-never-commit-work) gives the transaction to the top-level caller. In a Gateway service, the framework is that caller for every changeset (6.1). For a standalone request, the documentation read so far does not say it (6.3).
+A modifying OData request changes data in one SAP LUW. [ABAPGuide Rule 7.10](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#710-let-the-top-level-caller-own-the-transaction-reusable-units-never-commit-work) gives the transaction to the top-level caller. In a Gateway service, the framework is that caller for every modifying request: for each changeset (6.1) and for each standalone request (6.3). Rule 7.10 applies without an exception.
 
 The root README section [`../README.md#transaction-handling-sap-luw`](../README.md#transaction-handling-sap-luw) explains the background.
 
@@ -437,9 +473,9 @@ SAP's documentation for `/IWBEP/IF_MGW_APPL_SRV_RUNTIME` says ([/IWBEP/IF_MGW_AP
 - the framework issues `COMMIT WORK` at the end of `CHANGESET_END`;
 - if a changeset holds only one operation, the check is switched off.
 
-So `CREATE_ENTITY`, `UPDATE_ENTITY`, `DELETE_ENTITY`, `CREATE_DEEP_ENTITY`, `CREATE_STREAM` and `EXECUTE_ACTION` change data and do not commit. The same holds for BAPIs: do not call `BAPI_TRANSACTION_COMMIT` in these methods. [ABAPGuide Rule 7.10](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#710-let-the-top-level-caller-own-the-transaction-reusable-units-never-commit-work) is confirmed here: the framework owns the transaction.
+So `CREATE_ENTITY`, `UPDATE_ENTITY`, `DELETE_ENTITY`, `CREATE_DEEP_ENTITY`, `CREATE_STREAM` and `EXECUTE_ACTION` change data and do not commit, in a changeset and in a standalone request (6.3). The same holds for BAPIs called locally: do not call `BAPI_TRANSACTION_COMMIT` in these methods. [ABAPGuide Rule 7.10](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#710-let-the-top-level-caller-own-the-transaction-reusable-units-never-commit-work) is confirmed here: the framework owns the transaction.
 
-The switched-off check for a single operation explains why a commit in a CRUD method seems to work in tests. It breaks the first time the method runs in a changeset with two operations.
+The commit check runs only during changeset processing, and is switched off for a single operation. A standalone request has no check at all (6.3). That explains why a commit in a CRUD method seems to work in tests. It breaks the first time the method runs in a changeset with two operations.
 
 > ⚠️ **VERSION-DEPENDENT: commit check during changesets.** According to the documentation, the check is active from `CHANGESET_BEGIN` until before `CHANGESET_END` from SAP Gateway 2.0 SP 07 onwards. It also names an SAP Note for SP 06. Check the documentation of your `SAP_GWFND` release.
 
@@ -452,27 +488,46 @@ The default `CHANGESET_BEGIN` allows only one operation per changeset, to keep i
 
 A commit or rollback in `CHANGESET_END` itself is allowed, for example to reuse a component that commits on its own. The framework commits at the end of the method.
 
+In the source read for these rules, the default `CHANGESET_BEGIN` of `/IWBEP/CL_MGW_ABS_DATA` also runs `SET UPDATE TASK LOCAL` and switches defer mode off, and its `CHANGESET_END` is empty. After the DPC's `CHANGESET_END`, the framework issues `COMMIT WORK`, or `ROLLBACK WORK` if an operation of the changeset failed. Check this in the source of your release (1.4).
+
 > ⚠️ **VERSION-DEPENDENT: defer mode.** `CHANGESET_PROCESS` and the defer mode parameter `CV_DEFER_MODE` are documented from SAP Gateway 2.0 SP 09 onwards. Check the documentation of your release.
 
 Redefine `CHANGESET_BEGIN` only when a consumer needs several operations in one changeset. The default protects the data. This is a team rule.
 
-### 6.3 Commit in a standalone request only under the standalone banner, after the `E`/`A`/`X` check
+### 6.3 Do not commit in a standalone request either; the framework commits it
 
-The documentation read for these rules states the framework's commit for changesets (6.1). It does not say whether a standalone, non-`$batch` modifying request is processed in the same way, with `CHANGESET_BEGIN` and `CHANGESET_END` and a commit by the framework **[verify: read the request processing of `/IWBEP/` on your release]**. Until that is verified:
+*Changed rule.* This rule first allowed a commit in a standalone request, pending verification. The framework's source settles the question: the framework commits a standalone request itself.
 
-- A commit in a CRUD method is allowed only in code that runs for a standalone request and never inside a changeset with several operations.
-- It comes only after the check of 5.4 has passed. A failure raises an exception and commits nothing.
-- The commit stands under the banner `" STANDALONE REQUEST ONLY - DO NOT COPY INTO CHANGESET PROCESSING`.
-- The service records who owns the LUW, in the method header or the design document.
+In the source read for these rules, `/IWBEP/CL_MGW_LOCAL_HANDLER` processes a standalone, non-`$batch` request like this:
 
-The cookbook files [`../DPC_EXT/METHODS/CreateDeepEntity.abap`](../DPC_EXT/METHODS/CreateDeepEntity.abap) and [`../DPC_EXT/METHODS/UpdateEntity.abap`](../DPC_EXT/METHODS/UpdateEntity.abap) show this pattern.
+- It calls the DPC's create, update, delete or function-import method directly. `CHANGESET_BEGIN` and `CHANGESET_END` of the DPC are called only for the operations of a `$batch` changeset, so a redefinition of them does not run for a standalone request.
+- When the request ends without an exception and is not part of a `$batch`, `FINALIZE_REQUEST` issues `COMMIT WORK`. This covers create, update, delete, deep insert, media create and function imports.
+- When the request ends with an exception, the framework does not commit. The handler code read contains no `ROLLBACK WORK` for this case either **[verify: what happens to the database changes of a failed standalone request on your release]**.
 
-This rule is a stated exception to [ABAPGuide Rule 7.10](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#710-let-the-top-level-caller-own-the-transaction-reusable-units-never-commit-work), limited to standalone requests and pending verification. If the verification shows that the framework commits standalone requests too, this rule is withdrawn and 6.1 applies to every request. This is a team rule.
+So a CRUD method never commits, in a standalone request as in a changeset (6.1). For a failed request:
+
+- run every check, including 5.4, before the first change;
+- raise as soon as a check fails;
+- write through the business class, which can register its changes in the update task instead of writing directly.
+
+The cookbook files [`../DPC_EXT/METHODS/CreateDeepEntity.abap`](../DPC_EXT/METHODS/CreateDeepEntity.abap) and [`../DPC_EXT/METHODS/UpdateEntity.abap`](../DPC_EXT/METHODS/UpdateEntity.abap) still commit in the method. They are corrected in the planned pass.
+
+> ⚠️ **VERSION-DEPENDENT: commit of a standalone request.** Read in the source of `/IWBEP/CL_MGW_LOCAL_HANDLER` on one sandbox release. Check the request processing of your `SAP_GWFND` release before you rely on it.
+>
+> 📝 **Not a released API.** Verify availability and stability in your system.
+
+[ABAPGuide Rule 7.10](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#710-let-the-top-level-caller-own-the-transaction-reusable-units-never-commit-work) applies to every Gateway request without an exception.
 
 ### 6.4 Commit a remote call on its own destination, and never inside a changeset with several operations
 
 A function module called with `DESTINATION` runs in its own LUW on the target system. The framework's commit in the calling system does not reach that LUW. A BAPI called remotely is therefore closed with `BAPI_TRANSACTION_COMMIT` or `BAPI_TRANSACTION_ROLLBACK` on the same destination, according to [ABAPGuide Rule 7.11](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#711-close-bapi-calls-with-bapi_transaction_commit-or-bapi_transaction_rollback). A call without a destination, or in an embedded deployment, shares the local LUW and follows 6.1.
 
-The framework does not see a commit on another system. Inside a changeset with several operations it would still break the all-or-nothing promise, because a later failure cannot undo the remote change. So a remote commit follows the same limits as 6.3: a standalone request only, after the check of 5.4, under the banner. A changeset with several remote changes needs a design of its own, for example collecting the operations and writing them in one remote call in `CHANGESET_END` (6.2).
+The framework's commit (6.1, 6.3) does not reach the other system, so the remote commit is the only exception to "never commit" in this section. Inside a changeset with several operations it would break the all-or-nothing promise, because a later failure cannot undo the remote change. So a remote commit is limited:
+
+- a standalone request only;
+- after the check of 5.4 has passed;
+- under the banner `" STANDALONE REQUEST ONLY - DO NOT COPY INTO CHANGESET PROCESSING`.
+
+A changeset with several remote changes needs a design of its own, for example collecting the operations and writing them in one remote call in `CHANGESET_END` (6.2).
 
 This is a team rule.
