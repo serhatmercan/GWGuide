@@ -3,8 +3,9 @@
 *&---------------------------------------------------------------------
 *& REFERENCE COOKBOOK - READ BEFORE COPYING
 *&
-*& Three INDEPENDENT patterns, separated by "---". Pattern 2 is the one to
-*& use in productive code.
+*& STATEMENT FRAGMENTS for use inside a DPC_EXT method. Three alternatives,
+*& each opened by an "*& Example N" banner; only one is live. Example 2 is
+*& the one to use in productive code (GW Rule 10.1).
 *&
 *& THE THREE CONCEPTS - keep them apart
 *&
@@ -27,11 +28,13 @@
 *&
 *& TRANSACTION CONSEQUENCE - easy to miss
 *& A remote CALL FUNCTION ... DESTINATION runs in its OWN LUW on the
-*& target system. Your local COMMIT WORK does not reach it: the commit
-*& must be issued on that destination. A local call shares your LUW.
-*& The same DPC code path therefore needs a DIFFERENT commit strategy
-*& depending on which branch it took. See UpdateEntity.abap and the root
-*& README, "Transaction Handling (SAP LUW)".
+*& target system. The framework's commit of the request does not reach
+*& it: close a remote BAPI with BAPI_TRANSACTION_COMMIT on the same
+*& destination, in a standalone request only (GW Rule 6.4). A local call
+*& shares the request's LUW, and the framework commits it (GW Rules 6.1,
+*& 6.3). The same DPC code path therefore needs a DIFFERENT strategy
+*& depending on which branch it took. See the root README, "Transaction
+*& Handling (SAP LUW)".
 *&
 *& SECURITY
 *& A trusted ("TRUSTING@...") destination PROPAGATES THE CALLER'S IDENTITY
@@ -44,9 +47,9 @@
 *& All system IDs and destination names below are neutral placeholders.
 *&---------------------------------------------------------------------
 
-" ---------------------------------------------------------------------
-" Pattern 1 - read the configured alias straight from the Gateway tables
-"
+*&---------------------------------------------------------------------
+*& Example 1 - read the configured alias straight from the Gateway tables
+*&---------------------------------------------------------------------
 " DIAGNOSTIC USE ONLY. Useful for understanding how /IWFND/MAINT_SERVICE
 " stores its configuration, or for a one-off analysis report.
 "
@@ -57,10 +60,9 @@
 "   - it bypasses the framework's own determination and caching
 "   - hard-coding service_version breaks silently once the service is
 "     versioned
-" Use Pattern 2 instead.
+" Use Example 2 instead.
 "
-" NEEDS OFFICIAL VERIFICATION: table and field names vary by release.
-" ---------------------------------------------------------------------
+" NOT A RELEASED API - verify in your system.
 SELECT SINGLE mgdeam~system_alias, dfsyal~rfc_dest
   FROM /iwfnd/c_mgdeam AS mgdeam
   INNER JOIN /iwfnd/i_med_srh AS med_srh ON med_srh~srv_identifier EQ mgdeam~service_id
@@ -70,11 +72,9 @@ SELECT SINGLE mgdeam~system_alias, dfsyal~rfc_dest
     AND dfsyal~is_default       EQ @abap_true
   INTO @DATA(ls_alias).
 
----
-
-" ---------------------------------------------------------------------
-" Pattern 2 - RESOLVE FROM THE SERVICE CONFIGURATION  (USE THIS ONE)
-"
+*&---------------------------------------------------------------------
+*& Example 2 - resolve from the service configuration (use this one)
+*&---------------------------------------------------------------------
 " Asks the framework which destination THIS service is configured with,
 " through the data-provider facade. Release-safe, transport-friendly, and
 " it handles embedded and hub deployment from one code path.
@@ -135,11 +135,9 @@ IF lv_subrc <> 0.
                           message_container = lo_message_container ).
 ENDIF.
 
----
-
-" ---------------------------------------------------------------------
-" Pattern 3 - resolve from sy-sysid
-"
+*&---------------------------------------------------------------------
+*& Example 3 - resolve from sy-sysid
+*&---------------------------------------------------------------------
 " LAST RESORT. Shown because it is common in the field, and because its
 " drawbacks are worth understanding:
 "
@@ -149,7 +147,7 @@ ENDIF.
 "   - an unknown system must NEVER fall through to production. The ELSE
 "     branch below raises instead of guessing.
 "
-" Prefer Pattern 2. Use this only where no system alias is maintained for
+" Prefer Example 2. Use this only where no system alias is maintained for
 " the service and the mapping genuinely has to live in code.
 "
 " DEV / QAS / PRD and EXAMPLE_RFC_* are neutral placeholders - replace them
