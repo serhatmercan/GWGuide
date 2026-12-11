@@ -216,10 +216,9 @@ A changeset is an **atomic LUW** spanning several operations.
 > `rfc_save_log( )` was read in the generated source on one release. Check the generated DPC of
 > your own service.
 
-The commit examples in [`DPC_EXT/METHODS/CreateDeepEntity.abap`](DPC_EXT/METHODS/CreateDeepEntity.abap)
-and [`DPC_EXT/METHODS/UpdateEntity.abap`](DPC_EXT/METHODS/UpdateEntity.abap) still commit
-locally, against GW Rule 6.3. Their comments mark the call; the code is corrected in a planned
-pass.
+[`DPC_EXT/METHODS/CreateDeepEntity.abap`](DPC_EXT/METHODS/CreateDeepEntity.abap) shows case
+A without a commit; [`DPC_EXT/METHODS/UpdateEntity.abap`](DPC_EXT/METHODS/UpdateEntity.abap)
+shows point 3, with `commit_work( )` on the remote branch only.
 
 ## Security & Authorization Boundary
 
