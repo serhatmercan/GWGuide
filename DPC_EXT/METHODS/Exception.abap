@@ -27,13 +27,17 @@
 *& FOUR RULES THAT COVER MOST MISTAKES
 *&   1. Populate the message container BEFORE raising, and pass it to the
 *&      exception. Raising with an empty container gives the client a
-*&      generic error and discards the real messages.
+*&      generic error and discards the real messages. Take the texts from
+*&      zsm_msg and pass http_status_code to the business exception (GW
+*&      Rules 5.1-5.3).
 *&   2. Never leave a CATCH block empty. Swallowing a Gateway exception
 *&      turns a backend failure into HTTP 200 with an empty payload, which
 *&      a Fiori client renders as "no data" instead of an error.
 *&   3. Never put raw exception text (CX_ROOT->get_text( )) into a
-*&      response. It can disclose program, table and structure names. Log
-*&      it; return a message the user can act on.
+*&      response, and never pass a system exception as previous - the
+*&      framework sends the text of the whole chain. It can disclose
+*&      program, table and structure names. Log it; return a message the
+*&      user can act on (GW Rule 5.5).
 *&   4. Detecting an error and only writing it to a log is not error
 *&      handling - if you do not raise, the client sees HTTP 200/201/204
 *&      and believes the operation succeeded.
@@ -78,8 +82,11 @@ lo_message_container->add_messages_from_bapi( it_bapi_messages          = lt_ret
 IF line_exists( lt_return[ type = 'E' ] )
 OR line_exists( lt_return[ type = 'A' ] )
 OR line_exists( lt_return[ type = 'X' ] ).
+  " The business exception has no default HTTP status: always pass one
+  " (GW Rule 5.1).
   RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                          message_container = lo_message_container ).
+                          message_container = lo_message_container
+                          http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
 ENDIF.
 
 " Only past this point may the operation be treated as successful. A CRUD
@@ -93,18 +100,24 @@ ENDIF.
 *& 2) Free text vs message class
 *&---------------------------------------------------------------------
 
-" add_message_text_only( ) - for free text. Quick, but NOT translatable.
-lo_message_container->add_message_text_only( iv_msg_type = 'E'
-                                             iv_msg_text = 'Entity not found' ).
+" WRONG - DO NOT COPY. add_message_text_only( ) with a literal: not
+" translatable, no placeholders, and no message class and number for the
+" error code of the response (GW Rules 5.2, 5.3):
+*lo_message_container->add_message_text_only( iv_msg_type = 'E'
+*                                             iv_msg_text = 'Entity not found' ).
 
-" add_message( ) - for a message class message (SE91). Translatable, and
-" placeholders &1..&4 are filled from iv_msg_v1..v4. Prefer this in
-" productive code.
-"
+" RIGHT - add_message( ) with a message of zsm_msg (SE91). Translatable,
+" and placeholders &1..&4 are filled from iv_msg_v1..v4 (GW Rule 5.3).
+" zsm_msg 001: Entry with key &1 not found
+lo_message_container->add_message( iv_msg_type   = 'E'
+                                   iv_msg_id     = 'ZSM_MSG'
+                                   iv_msg_number = '001'
+                                   iv_msg_v1     = CONV #( lv_key ) ).
+
 " Note the parameter names: iv_msg_id is the message CLASS, iv_msg_number
 " the message number. Passing free text into iv_msg_id truncates it to the
-" message-id field length and produces a meaningless message - use
-" add_message_text_only( ) for text.
+" message-id field length and produces a meaningless message. Four
+" placeholders:
 lo_message_container->add_message( iv_msg_type   = 'E'
                                    iv_msg_id     = 'ZSM_M_01'
                                    iv_msg_number = '001'
@@ -120,9 +133,11 @@ lo_message_container->add_message( iv_msg_type   = 'E'
 *& 3) Technical failure - do NOT report it as a business error
 *&---------------------------------------------------------------------
 IF lv_subrc <> 0.                      " e.g. RFC communication_failure
-  lo_message_container->add_message_text_only(
-      iv_msg_type = 'E'
-      iv_msg_text = 'The backend system could not be reached. Please contact support.' ).
+  " The technical exception defaults to HTTP 500 (GW Rule 5.1).
+  " zsm_msg 009: The backend system could not be reached. Please contact support.
+  lo_message_container->add_message( iv_msg_type   = 'E'
+                                     iv_msg_id     = 'ZSM_MSG'
+                                     iv_msg_number = '009' ).
 
   RAISE EXCEPTION NEW /iwbep/cx_mgw_tech_exception(
                           message_container = lo_message_container ).
@@ -136,18 +151,22 @@ TRY.
     " ... call that may raise something unexpected ...
 
   CATCH cx_root INTO DATA(lx_root).
-    " CONTRADICTS GW RULE 5.5 - CORRECTED IN A PLANNED PASS. The framework
-    " puts the text and class name of every PREVIOUS exception into the
-    " error details of the response. Log lx_root instead, and raise
-    " without it as PREVIOUS. Return a safe message to the client - never
-    " lx_root->get_text( ).
-    lo_message_container->add_message_text_only(
-        iv_msg_type = 'E'
-        iv_msg_text = 'The request could not be processed. Please contact support.' ).
+    " Log the unexpected exception, then raise WITHOUT it as previous. The
+    " framework puts the text and class name of every exception in the
+    " chain into the error details of the response, so a system exception
+    " as previous discloses what get_text( ) would (GW Rule 5.5). The
+    " cause is kept in the log, not in the chain. Own zcx_zsm_ exceptions
+    " may stay previous (GW Rule 4.7).
+    " <-- WRITE lx_root TO THE APPLICATION LOG HERE.
+    "     ABAPGuide Rule 8.8; ABAPGuide 18-Debugging/README.md,
+    "     "Application Log (BAL)".
+    " zsm_msg 010: The request could not be processed. Please contact support.
+    lo_message_container->add_message( iv_msg_type   = 'E'
+                                       iv_msg_id     = 'ZSM_MSG'
+                                       iv_msg_number = '010' ).
 
     RAISE EXCEPTION NEW /iwbep/cx_mgw_tech_exception(
-                            message_container = lo_message_container
-                            previous          = lx_root ).
+                            message_container = lo_message_container ).
 ENDTRY.
 
 
@@ -173,16 +192,20 @@ ENDTRY.
 *    super->xxxset_get_entityset( ... ).
 
 " Also RIGHT - catch it to add context, then re-raise the SAME category
-" with the original exception preserved:
+" with the original exception and its status preserved. A business
+" exception may stay previous: its text is the business message already
+" meant for the user, not system text (GW Rule 5.5).
+" zsm_msg 012: Could not read the requested list
 *    TRY.
 *        super->xxxset_get_entityset( ... ).
 *      CATCH /iwbep/cx_mgw_busi_exception INTO DATA(lx_busi).
-*        lo_message_container->add_message_text_only(
-*            iv_msg_type = 'E'
-*            iv_msg_text = 'Could not read the requested list' ).
+*        lo_message_container->add_message( iv_msg_type   = 'E'
+*                                           iv_msg_id     = 'ZSM_MSG'
+*                                           iv_msg_number = '012' ).
 *
 *        RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
 *                                message_container = lo_message_container
+*                                http_status_code  = lx_busi->http_status_code
 *                                previous          = lx_busi ).
 *    ENDTRY.
 
