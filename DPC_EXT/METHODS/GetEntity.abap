@@ -44,11 +44,15 @@
 *    lv_material = |{ lv_material ALPHA = IN }|.     " <- do NOT omit this
 
     IF ls_keys-material IS INITIAL.
-      lo_message_container->add_message_text_only( iv_msg_type = 'E'
-                                                   iv_msg_text = 'Key is missing in the request' ).
+      " zsm_msg 002: Key &1 is missing in the request
+      lo_message_container->add_message( iv_msg_type   = 'E'
+                                         iv_msg_id     = 'ZSM_MSG'
+                                         iv_msg_number = '002'
+                                         iv_msg_v1     = 'Material' ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container ).
+                              message_container = lo_message_container
+                              http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
     ENDIF.
 
     " ---------------------------------------------------------------
@@ -73,16 +77,20 @@
     " makes a missing record indistinguishable from an empty one, and a
     " Fiori object page renders blank with no explanation.
     "
-    " Raise a business exception with a clear message, and pass
-    " http_status_code = gcs_http_status_codes-not_found: the business
-    " exception has no default HTTP status (GW Rules 4.5, 5.1).
+    " Raise a business exception that names the key, with an explicit
+    " 404: the business exception has no default HTTP status (GW Rules
+    " 4.5, 5.1).
     " ---------------------------------------------------------------
     IF sy-subrc <> 0.
-      lo_message_container->add_message_text_only( iv_msg_type = 'E'
-                                                   iv_msg_text = 'Entity not found' ).
+      " zsm_msg 001: Entry with key &1 not found
+      lo_message_container->add_message( iv_msg_type   = 'E'
+                                         iv_msg_id     = 'ZSM_MSG'
+                                         iv_msg_number = '001'
+                                         iv_msg_v1     = CONV #( ls_keys-material ) ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container ).
+                              message_container = lo_message_container
+                              http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-not_found ).
     ENDIF.
 
   ENDMETHOD.
