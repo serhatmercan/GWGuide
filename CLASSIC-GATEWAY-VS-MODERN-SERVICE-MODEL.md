@@ -1,4 +1,4 @@
-# Classic SAP Gateway vs Modern SAP Service Model
+# Classic SAP Gateway vs Modern SAP Service Model — Scope Boundary
 
 Architectural orientation, so it is clear what this repository covers and what it
 deliberately does not. This is **not** a migration guide.
@@ -65,9 +65,12 @@ Two things worth stating plainly:
 - Choosing between them is a **platform and landscape** decision — which release, which stack,
   which application — not a matter of one being universally correct.
 
-This repository makes **no lifecycle or deprecation claim** about SEGW or OData V2 in either
-direction. Any such claim belongs to SAP's own documentation for a specific release, and
-should be read there rather than inferred from a community repository.
+> **Lifecycle:** `CLASSIC BUT STILL RELEVANT`. SEGW and OData V2 remain in productive use and
+> in active maintenance.
+
+This repository makes **no deprecation claim** about SEGW or OData V2 in either direction. Any
+such claim belongs to SAP's own documentation for a specific release, and should be read there
+rather than inferred from a community repository.
 
 ## Scope boundary
 
@@ -86,3 +89,9 @@ way to produce code that does not work.
 The value of this repository is **productive-landscape Gateway expertise** — the ability to
 work confidently inside the service model that a great deal of running SAP Fiori estate is
 actually built on.
+
+## Related
+
+- [`README.md`](README.md) — what the repository covers and how to read it
+- [`docs/Gateway-Development-Rules.md`](docs/Gateway-Development-Rules.md) — the rules for the classic model, with their scope in section 0
+- [`ODATA/README.md`](ODATA/README.md) — the OData V2 protocol reference this boundary keeps separate from V4

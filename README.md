@@ -1,4 +1,4 @@
-# GWGuide — A Practical SAP Gateway & OData V2 Engineering Reference
+# GWGuide — A Practical SAP Gateway & OData V2 Reference
 
 Working reference for building, extending and debugging **SEGW-based SAP Gateway services** —
 the `MPC_EXT` / `DPC_EXT` service model behind a large share of productive SAP Fiori
@@ -6,6 +6,10 @@ applications. Patterns collected while implementing and maintaining these servic
 landscapes: CRUDQ, deep entities and `$expand`, media streams, function imports, query-option
 handling, Gateway message and error handling, RFC destination resolution and value-help
 integration.
+
+The binding coding rules are in
+[`docs/Gateway-Development-Rules.md`](docs/Gateway-Development-Rules.md); the cookbook files
+below show the mechanisms they govern.
 
 ## Scope
 
@@ -24,10 +28,11 @@ integration.
 
 | Topic | Where |
 |---|---|
+| Gateway development rules — numbered, with the evidence for framework behaviour | [`docs/Gateway-Development-Rules.md`](docs/Gateway-Development-Rules.md) |
 | `GET_ENTITYSET` query handling — `$filter` → ranges, `$inlinecount`, `$orderby`, `$top`/`$skip`, and the order they belong in | [`DPC_EXT/METHODS/GetEntitySet.abap`](DPC_EXT/METHODS/GetEntitySet.abap) |
 | The generic vs generated `GET_ENTITYSET` signature | [`DPC_EXT/METHODS/RuntimeGetEntitySet.abap`](DPC_EXT/METHODS/RuntimeGetEntitySet.abap) |
 | Deep entities and `$expand` — `et_expanded_tech_clauses`, nested type contracts | [`GetExpandedEntity.abap`](DPC_EXT/METHODS/GetExpandedEntity.abap), [`GetExpandedEntitySet.abap`](DPC_EXT/METHODS/GetExpandedEntitySet.abap), [`Types.abap`](MPC_EXT/TYPES/Types.abap) |
-| Composite create with a correct commit boundary | [`DPC_EXT/METHODS/CreateDeepEntity.abap`](DPC_EXT/METHODS/CreateDeepEntity.abap) |
+| Composite create with a BAPI return-table check | [`DPC_EXT/METHODS/CreateDeepEntity.abap`](DPC_EXT/METHODS/CreateDeepEntity.abap) |
 | Media streams — `$value`, Slug handling, MIME and Content-Disposition | [`CreateStream.abap`](DPC_EXT/METHODS/CreateStream.abap), [`GetStream.abap`](DPC_EXT/METHODS/GetStream.abap) |
 | Function imports (`EXECUTE_ACTION`), including `GET` vs `POST` modelling | [`DPC_EXT/METHODS/ExecuteAction.abap`](DPC_EXT/METHODS/ExecuteAction.abap) |
 | `MPC_EXT` annotations — labels, semantics, filter restrictions, value help, media, tree tables | [`Define.abap`](MPC_EXT/METHODS/Define.abap), [`UtilClass.abap`](MPC_EXT/METHODS/UtilClass.abap) |
@@ -41,10 +46,12 @@ SEGW / `MPC_EXT` / `DPC_EXT` / OData V2 is the service model a great deal of run
 estate is built on, and it is maintained and extended continuously. This repository documents
 that model accurately rather than treating it as a stepping stone.
 
-**[Classic SAP Gateway vs Modern SAP Service Model →](CLASSIC-GATEWAY-VS-MODERN-SERVICE-MODEL.md)**
+> **Lifecycle:** `CLASSIC BUT STILL RELEVANT`. SEGW and OData V2 remain in productive use and
+> in active maintenance; this repository makes no deprecation claim about them.
+
+[`CLASSIC-GATEWAY-VS-MODERN-SERVICE-MODEL.md`](CLASSIC-GATEWAY-VS-MODERN-SERVICE-MODEL.md)
 explains the scope decision, orients the classic model against CDS / service definition /
-service binding / RAP / OData V4, and states what deliberately belongs elsewhere. No lifecycle
-or deprecation claim is made in either direction.
+service binding / RAP / OData V4, and states what deliberately belongs elsewhere.
 
 ## Repository Structure
 
@@ -57,9 +64,11 @@ DATA_MODEL/
                              function imports, media resources
 DESTINATION/
   Destination.abap           RFC destination / system alias resolution
+docs/
+  Gateway-Development-Rules.md  binding coding rules, numbered
 DPC_EXT/
   METHODS/
-    CreateDeepEntity.abap    CREATE_DEEP_ENTITY + commit boundary
+    CreateDeepEntity.abap    CREATE_DEEP_ENTITY + return-table check
     CreateEntity.abap        CREATE_ENTITY (skeleton)
     CreateStream.abap        CREATE_STREAM - media upload
     DeleteEntity.abap        DELETE_ENTITY + LUW / authorization notes
@@ -76,7 +85,6 @@ DPC_EXT/
 MPC_EXT/
   METHODS/
     Define.abap              DEFINE annotation examples
-    TextElements.png         SE80 text symbols (translatable labels)
     UtilClass.abap           ZCL_SM_MPC_UTIL annotation helper
   TYPES/
     Types.abap               deep-entity type fragments
@@ -100,7 +108,7 @@ LICENSE
 | 5 | [`GET_ENTITY`](DPC_EXT/METHODS/GetEntity.abap) | Key extraction, conversion exits, not-found behaviour |
 | 6 | [`GET_ENTITYSET`](DPC_EXT/METHODS/GetEntitySet.abap) | `$filter` → ranges, and why the order filter → count → sort → page matters |
 | 7 | [Generic `GET_ENTITYSET`](DPC_EXT/METHODS/RuntimeGetEntitySet.abap) | The generic runtime signature, and safe dynamic `$orderby` |
-| 8 | [`CREATE`](DPC_EXT/METHODS/CreateEntity.abap) · [`UPDATE`](DPC_EXT/METHODS/UpdateEntity.abap) · [`DELETE`](DPC_EXT/METHODS/DeleteEntity.abap) | Reading the payload, propagating messages, who owns the transaction |
+| 8 | [`CREATE`](DPC_EXT/METHODS/CreateEntity.abap) · [`UPDATE`](DPC_EXT/METHODS/UpdateEntity.abap) · [`DELETE`](DPC_EXT/METHODS/DeleteEntity.abap) | Reading the payload, propagating messages, why the method never commits |
 | 9 | [`$expand`](DPC_EXT/METHODS/GetExpandedEntity.abap) · [collections](DPC_EXT/METHODS/GetExpandedEntitySet.abap) | Resolving expands yourself and declaring `et_expanded_tech_clauses` |
 | 10 | [Deep entity](DPC_EXT/METHODS/CreateDeepEntity.abap) · [types](MPC_EXT/TYPES/Types.abap) | Composite create, nested-component naming, cardinality |
 | 11 | [Function imports](DPC_EXT/METHODS/ExecuteAction.abap) | `EXECUTE_ACTION`, parameter conversion, `GET` vs `POST` |
@@ -142,7 +150,7 @@ Notes:
 - `$format=xlsx` is **SAP-specific**, not standard OData V2, and its availability depends on
   the Gateway release and service configuration.
 
-Full reference with literal forms, escaping and encoding: **[ODATA/README.md](ODATA/README.md)**.
+Full reference with literal forms, escaping and encoding: [`ODATA/README.md`](ODATA/README.md).
 
 ## SAP Gateway Transactions
 
@@ -157,54 +165,61 @@ Full reference with literal forms, escaping and encoding: **[ODATA/README.md](OD
 
 ## Transaction Handling (SAP LUW)
 
-Getting this wrong produces lost updates or premature commits — both invisible in testing and
-both damaging in production. **Who owns the commit depends on how the request arrives**, so
-the two cases have to be kept apart.
+The framework owns the transaction of every Gateway request. A CRUD method changes data and
+returns; it does not commit. The binding rules are 6.1–6.4 in
+[`docs/Gateway-Development-Rules.md`](docs/Gateway-Development-Rules.md); this section
+summarises them.
 
 ### A. Standalone (non-`$batch`) requests
 
-A single OData request that reaches one CRUD method. Here the application logic may need to
-own the commit/rollback decision — depending on the API being called and on whether processing
-is local or remote.
+A single OData request reaches one CRUD method directly, without the changeset methods.
 
-1. **Never commit before validating the business result.** Check the return table for `E`
-   (error), `A` (abort) **and** `X` (exit) — checking only `'E'` misses aborts. On failure,
-   populate the message container and raise; do not commit.
-2. **A remote `CALL FUNCTION ... DESTINATION` runs in its own LUW on the target system.** Your
-   local commit does not reach it — the commit has to be issued on that destination. A local
-   call shares your LUW. The same code path therefore needs a different commit strategy per
-   branch. See [`DESTINATION/Destination.abap`](DESTINATION/Destination.abap).
-3. **BAPIs do not commit themselves.** The caller owns the commit, by design.
-4. **There is no blanket "always commit in DPC_EXT" rule.** Whether a commit belongs in your
-   method depends on the API you call and the deployment. Decide it per service and write it
-   down.
+1. **Never commit in a CRUD method.** No `COMMIT WORK`, no `ROLLBACK WORK`, no local
+   `BAPI_TRANSACTION_COMMIT`. After the method returns without an exception, the framework
+   commits the request (GW Rules 6.1, 6.3).
+2. **Check before you change, and raise on failure.** Evaluate a BAPI return table for `E`
+   (error) and `A` (abort), and treat `X` as a failure too, as a defensive check
+   ([ABAPGuide Rule 6.9](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#69-turn-sy-subrc-and-bapi-return-tables-into-exceptions-at-the-boundary),
+   GW Rule 5.4). On failure, fill the message container and raise. The framework does not roll
+   back a failed request, so treat direct database changes made before the exception as
+   committed (GW Rule 6.3).
+3. **A remote `CALL FUNCTION ... DESTINATION` runs in its own LUW on the target system.** The
+   framework's commit does not reach it. Close a remote BAPI with `BAPI_TRANSACTION_COMMIT`
+   on the same destination, after the check of point 2, under the banner
+   `" STANDALONE REQUEST ONLY - DO NOT COPY INTO CHANGESET PROCESSING` (GW Rule 6.4). A local
+   call shares the request's LUW and follows point 1. See
+   [`DESTINATION/Destination.abap`](DESTINATION/Destination.abap).
 
 ### B. `$batch` changesets
 
 A changeset is an **atomic LUW** spanning several operations.
 
-5. **During multi-operation changeset processing the provider must not issue its own
-   `COMMIT WORK` or `ROLLBACK WORK` inside individual CRUD operations.** The Gateway changeset
-   processing owns the commit/rollback boundary.
-6. **A premature per-operation commit destroys changeset atomicity.** Once operation 1 has
-   committed, a failure in operation 3 can no longer undo it, and the changeset's
-   all-or-nothing contract is broken — leaving a partially applied composite change.
-7. **Design changeset transaction handling through the changeset lifecycle**
-   (`CHANGESET_BEGIN` / `CHANGESET_END` / `CHANGESET_PROCESS` on
-   `/IWBEP/IF_MGW_APPL_SRV_RUNTIME`), not by committing inside the CRUD methods. See
+4. **The framework commits a changeset after `CHANGESET_END`, or rolls it back if an operation
+   failed.** A `COMMIT WORK` or `ROLLBACK WORK` inside a CRUD method during changeset processing
+   ends batch processing with a short dump (GW Rules 6.1, 6.2).
+5. **A premature commit destroys changeset atomicity.** Once operation 1 has committed, a
+   failure in operation 3 can no longer undo it. That holds for a remote commit too, so a remote
+   commit is never issued inside a changeset with several operations (GW Rule 6.4).
+6. **Several modifying operations in one changeset need the changeset methods.** Redefine
+   `CHANGESET_BEGIN` to accept them, and write either per operation without a commit or
+   collected in `CHANGESET_END` / `CHANGESET_PROCESS` (GW Rule 6.2). See
    [`BATCH/README.md`](BATCH/README.md).
 
 ### Both cases
 
-8. **`commit_work( )` and `rfc_save_log( )` are SEGW-generated DPC conveniences.** Their exact
-   signatures and behaviour are release-dependent — verify them in your own system. Note that
-   `rfc_save_log( )` is *logging only*: it does not commit and does not affect the response.
+7. **`commit_work( )` and `rfc_save_log( )` are helpers of the SEGW-generated DPC.**
+   `commit_work( )` calls `BAPI_TRANSACTION_COMMIT`, locally for an initial or `NONE`
+   destination, so it is only valid on the remote branch of point 3. `rfc_save_log( )` also
+   receives the message container; do not rely on it to raise.
 
-The two commit examples in this repository
-([`CreateDeepEntity.abap`](DPC_EXT/METHODS/CreateDeepEntity.abap),
-[`UpdateEntity.abap`](DPC_EXT/METHODS/UpdateEntity.abap)) demonstrate case **A** — standalone,
-RFC-backed request processing. Both carry an explicit warning that their commit must not be
-copied into changeset processing.
+> ⚠️ **VERSION-DEPENDENT: generated DPC helpers.** The behaviour of `commit_work( )` and
+> `rfc_save_log( )` was read in the generated source on one release. Check the generated DPC of
+> your own service.
+
+The commit examples in [`DPC_EXT/METHODS/CreateDeepEntity.abap`](DPC_EXT/METHODS/CreateDeepEntity.abap)
+and [`DPC_EXT/METHODS/UpdateEntity.abap`](DPC_EXT/METHODS/UpdateEntity.abap) still commit
+locally, against GW Rule 6.3. Their comments mark the call; the code is corrected in a planned
+pass.
 
 ## Security & Authorization Boundary
 
@@ -255,10 +270,14 @@ Only APIs actually used in this repository:
 | `/IWBEP/IF_SB_DPC_COMM_SERVICES` | `rfc_save_log( )`, `commit_work( )` |
 | `/IWBEP/IF_SB_GENDPC_SHLP_DATA` | `get_search_help_values( )` — DDIC search helps |
 | `/IWBEP/IF_MGW_CONV_SRV_RUNTIME`, `/IWBEP/IF_MGW_DP_FACADE`, `/IWBEP/CL_SB_GEN_DPC_RT_UTIL` | RFC destination resolution |
-| `/IWFND/C_MGDEAM`, `/IWFND/I_MED_SRH`, `/IWFND/C_DFSYAL` | Gateway configuration tables — *diagnostic reading only, not a released API* |
+| `/IWFND/C_MGDEAM`, `/IWFND/I_MED_SRH`, `/IWFND/C_DFSYAL` | Gateway configuration tables — *diagnostic reading only* |
 
-Signatures vary across `SAP_GWFND` releases. Points that could not be verified without a
-connected system are marked **`NEEDS OFFICIAL VERIFICATION`** in the code rather than guessed.
+> 📝 **Not a released API.** The `/IWFND/` configuration tables above are framework-internal.
+> Verify availability and stability in your system.
+
+Signatures vary across `SAP_GWFND` releases. Release-dependent signatures and behaviour are
+labelled `VERSION-DEPENDENT` in the code, and framework classes that are not released carry
+`NOT A RELEASED API - verify in your system.`
 
 ## Conventions & Scope
 
@@ -274,7 +293,8 @@ connected system are marked **`NEEDS OFFICIAL VERIFICATION`** in the code rather
 - **Standard SAP objects are real.** Tables (`MARA`, `T001`, …), search helps (`H_T001`,
   `MAT0M`, `PM02`, …) and `/IWBEP/*` / `/IWFND/*` APIs are named accurately.
 - **Uncertainty is labelled, not guessed.** Release-specific signatures and behaviours carry a
-  `NEEDS OFFICIAL VERIFICATION` marker.
+  `VERSION-DEPENDENT` label; framework classes that are not released carry a
+  "Not a released API" note.
 - **Validation is static.** The ABAP in this repository has been reviewed by reading, not
   compiled, activated or ATC-checked against a connected SAP system. Treat every example as a
   pattern to adapt and syntax-check in your own system, not as drop-in code.
@@ -290,8 +310,7 @@ connected system are marked **`NEEDS OFFICIAL VERIFICATION`** in the code rather
   neutral placeholders (`DEV` / `QAS` / `PRD`, `EXAMPLE_RFC_*`, `example.sap.system`, `JDOE`,
   `ZSM*`). Standard SAP object names are used accurately and intentionally.
 - Screenshots that could not be sanitised without losing their technical point were removed and
-  replaced with written documentation. Note that this applies to the **current tree**; earlier
-  commits in this repository's history still contain those files.
+  replaced with written documentation.
 
 ## Contributing
 
@@ -320,4 +339,4 @@ additional practical patterns — are welcome via PR.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [`LICENSE`](LICENSE).
