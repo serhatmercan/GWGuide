@@ -35,17 +35,20 @@
     " ---------------------------------------------------------------
     TRY.
         io_data_provider->read_entry_data( IMPORTING es_data = ls_data ).
-      CATCH /iwbep/cx_mgw_tech_exception INTO DATA(lx_tech_exception).
-        " add_message_text_only( ) is the API for free text.
-        " add_message( ) expects a message CLASS id / number / variables -
-        " passing an exception text into iv_msg_id truncates it to the
-        " message-id field length and produces a meaningless message.
-        lo_message_container->add_message_text_only( iv_msg_type = 'E'
-                                                     iv_msg_text = 'Request payload could not be read' ).
+      CATCH /iwbep/cx_mgw_tech_exception.
+        " add_message( ) takes the message CLASS in iv_msg_id and the
+        " number in iv_msg_number (GW Rule 5.3). Free text in iv_msg_id is
+        " cut to the field length and produces a meaningless message.
+        " The framework's exception is not passed as previous: its text
+        " would reach the error details of the response (GW Rule 5.5).
+        " zsm_msg 003: Request payload could not be read
+        lo_message_container->add_message( iv_msg_type   = 'E'
+                                           iv_msg_id     = 'ZSM_MSG'
+                                           iv_msg_number = '003' ).
 
         RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
                                 message_container = lo_message_container
-                                previous          = lx_tech_exception ).
+                                http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
     ENDTRY.
 
     " ---------------------------------------------------------------
