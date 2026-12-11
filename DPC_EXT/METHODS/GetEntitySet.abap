@@ -242,6 +242,8 @@
 
           lv_subrc = sy-subrc.
         CATCH cx_root INTO DATA(lx_root).
+          " The text is kept for the log in step 4, never for the
+          " response (GW Rule 5.5).
           lv_subrc   = 1001.
           lv_exc_msg = lx_root->get_text( ).
       ENDTRY.
@@ -263,9 +265,13 @@
     "    and do not put raw internal exception text into the response -
     "    it can disclose program, table and structure names.
     IF lv_subrc <> 0.
-      lo_message_container->add_message_text_only(
-          iv_msg_type = 'E'
-          iv_msg_text = 'The backend system could not be reached. Please contact support.' ).
+      " <-- WRITE lv_exc_msg TO THE APPLICATION LOG HERE.
+      "     GW Rule 5.5, ABAPGuide Rule 8.8; ABAPGuide
+      "     18-Debugging/README.md, "Application Log (BAL)".
+      " zsm_msg 009: The backend system could not be reached. Please contact support.
+      lo_message_container->add_message( iv_msg_type   = 'E'
+                                         iv_msg_id     = 'ZSM_MSG'
+                                         iv_msg_number = '009' ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_tech_exception(
                               message_container = lo_message_container ).
@@ -281,7 +287,8 @@
                                                     iv_add_to_response_header = abap_true ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container ).
+                              message_container = lo_message_container
+                              http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
     ENDIF.
 
     et_entityset = CORRESPONDING #( lt_details ).
@@ -422,7 +429,8 @@
           iv_add_to_response_header = abap_true ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container ).
+                              message_container = lo_message_container
+                              http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
     ENDIF.
 
     " 5) Map the result list into entities.
