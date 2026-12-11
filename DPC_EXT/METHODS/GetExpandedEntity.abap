@@ -39,64 +39,75 @@
       WHEN 'Deep'.
 
         " ---------------------------------------------------------------
-        " 1) Key extraction.
-        "    it_key_tab carries the EXTERNAL key value, so the conversion
-        "    exit still has to be applied before hitting the backend.
-        "    Type the key variable from the real domain - never CHAR1,
-        "    which silently truncates.
+        " 1) Key extraction (GW Rule 4.4).
+        "    get_converted_keys( ) fills the generated key structure in the
+        "    INTERNAL format, with the conversion exit already applied.
+        "    The generated type carries the real domain of the key - never
+        "    a hand-typed CHAR1, which silently truncates.
         " ---------------------------------------------------------------
-        DATA(lv_key) = CONV zsm_key( VALUE #( it_key_tab[ name = 'Key' ]-value OPTIONAL ) ).
+        DATA ls_keys TYPE zcl_zsm_001_mpc_ext=>ts_header.
 
-        IF lv_key IS INITIAL.
+        io_tech_request_context->get_converted_keys( IMPORTING es_key_values = ls_keys ).
+
+        DATA(lo_message_container) = mo_context->get_message_container( ).
+
+        IF ls_keys-key IS INITIAL.
           " Missing key is a client error, not a silent empty response.
-          DATA(lo_message_container) = mo_context->get_message_container( ).
-          lo_message_container->add_message_text_only( iv_msg_type = 'E'
-                                                       iv_msg_text = 'Key is missing in the request' ).
+          " zsm_msg 002: Key &1 is missing in the request
+          lo_message_container->add_message( iv_msg_type   = 'E'
+                                             iv_msg_id     = 'ZSM_MSG'
+                                             iv_msg_number = '002'
+                                             iv_msg_v1     = 'Key' ).
 
           RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                                  message_container = lo_message_container ).
+                                  message_container = lo_message_container
+                                  http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
         ENDIF.
-
-        lv_key = |{ lv_key ALPHA = IN }|.
 
         " ---------------------------------------------------------------
         " 2) Read header + children in one backend call.
         " ---------------------------------------------------------------
         CALL FUNCTION 'ZSM_GET_DATA'
-          EXPORTING iv_key     = lv_key
+          EXPORTING iv_key     = ls_keys-key
           IMPORTING ev_error   = lv_error
                     es_header  = ls_header
           TABLES    it_items   = lt_items
                     it_objects = lt_objects
                     et_return  = lt_return.
 
-        lo_message_container = mo_context->get_message_container( ).
-
         " ---------------------------------------------------------------
         " 3) A backend failure must not be reported as an empty success.
+        "    Check E, A and X (GW Rule 5.4).
         " ---------------------------------------------------------------
-        IF lv_error = abap_true OR line_exists( lt_return[ type = 'E' ] ).
+        IF lv_error = abap_true
+        OR line_exists( lt_return[ type = 'E' ] )
+        OR line_exists( lt_return[ type = 'A' ] )
+        OR line_exists( lt_return[ type = 'X' ] ).
           lo_message_container->add_messages_from_bapi( it_bapi_messages          = lt_return
                                                         iv_add_to_response_header = abap_true ).
 
           RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                                  message_container = lo_message_container ).
+                                  message_container = lo_message_container
+                                  http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
         ENDIF.
 
         " ---------------------------------------------------------------
         " 4) Not found.
         "    OData V2 expects 404 for a GET on a non-existent entity.
-        "    Raise a business exception with a clear message, and pass
-        "    http_status_code = gcs_http_status_codes-not_found: the
-        "    business exception has no default HTTP status (GW Rules 4.5,
-        "    5.1).
+        "    Raise a business exception that names the key, with an
+        "    explicit 404: the business exception has no default HTTP
+        "    status (GW Rules 4.5, 5.1).
         " ---------------------------------------------------------------
         IF ls_header IS INITIAL.
-          lo_message_container->add_message_text_only( iv_msg_type = 'E'
-                                                       iv_msg_text = 'Entity not found' ).
+          " zsm_msg 001: Entry with key &1 not found
+          lo_message_container->add_message( iv_msg_type   = 'E'
+                                             iv_msg_id     = 'ZSM_MSG'
+                                             iv_msg_number = '001'
+                                             iv_msg_v1     = CONV #( ls_keys-key ) ).
 
           RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                                  message_container = lo_message_container ).
+                                  message_container = lo_message_container
+                                  http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-not_found ).
         ENDIF.
 
         " ---------------------------------------------------------------
