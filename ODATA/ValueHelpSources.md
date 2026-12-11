@@ -1,15 +1,15 @@
-# Field-Level Value Help Sources (DDIC check tables and text tables)
+# Field-Level Value Help Sources — DDIC Check Tables and Text Tables
 
 Reference for building **custom OData value helps** — either a dedicated `*ValueHelpSet`
 entity set backed by a `GET_ENTITYSET`, or a `com.sap.vocabularies.Common.v1.ValueList`
 vocabulary annotation in `MPC_EXT`.
 
-> **What this file is.** For each SAP field it lists the DDIC **check/selection table** that
-> holds the allowed values and the **text table** that holds their descriptions — the two
-> pieces you need to build a key/description value help yourself.
->
-> **What this file is not.** It does not list custom (`Z`) search helps. If you want a ready
-> SAP-delivered search help object, see [`StandardSearchHelps.md`](StandardSearchHelps.md).
+For each SAP field the table below lists the DDIC **check/selection table** that holds the
+allowed values and the **text table** that holds their descriptions — the two pieces you need
+to build a key/description value help yourself.
+
+> 📝 **Not listed here.** Custom (`Z`) search helps are out of scope. For a ready SAP-delivered
+> search help object, see [`StandardSearchHelps.md`](StandardSearchHelps.md).
 
 All entries are **standard SAP** fields and tables.
 
@@ -34,49 +34,49 @@ For small, stable domains prefer a fixed-value dropdown instead — `set_drop_do
 
 ## Reference table
 
-| Field | Text Field | Check / Selection Table | Text Table | Description (EN) | Description (TR) |
-|---|---|---|---|---|---|
-| Arbpl | | CRHD | | Work Center | İş Merkezi |
-| Auart | Bezei | T350 | TVAKT | Sales Document Type | Satış Belgesi Türü |
-| Auart | Txt30 | | T003P | Order Type | Sipariş Türü |
-| Blart | Ltext | T003 | T003T | Document Type | Belge Türü |
-| Bname | | USR02 | | User Name | Kullanıcı Adı |
-| Bsart | Batxt | T161 | T161T | Purchasing Document Type | Satınalma Belgesi Türü |
-| Bschl | Ltext | TBSL | TBSLT | **Posting Key** | Kayıt Anahtarı |
-| Bukrs | Butxt | T001 | | **Company Code** | Şirket Kodu |
-| Bzirk | Bztxt | T171 | T171T | Sales District | Satış Bölgesi |
-| Eqart | Eartx | T370K | T370K_T | Object Type | Nesne Türü |
-| Eqtyp | Typtx | T370T | T370U | Equipment Type | Ekipman Tipi |
-| Equnr | Eqktx | EQUI | EQKT | Equipment | Ekipman |
-| Extwg | Ewbez | TWEW | TWEWT | External Material Group | Harici Mal Grubu |
-| Fkart | Vtext | TVFK | TVFKT | Billing Type | Faturalama Türü |
-| Inco1 | Bezei | TINC | TINCT | Incoterms | Teslim Şekli |
-| Ingrp | | T024I | | Maintenance Planner Group | Bakım Planlama Grubu |
-| Kdgrp | Ktext | T151 | T151T | Customer Group | Müşteri Grubu |
-| Konda | Vtext | T188 | T188T | Customer Price Group | Müşteri Fiyat Grubu |
-| Ktokd | Txt30 | T077X | | Customer Account Group | Müşteri Hesap Grubu |
-| Ktokk | Txt30 | T077Y | | Vendor Account Group | Satıcı Hesap Grubu |
-| Kunnr | Name1 | KNA1 | | Customer | Müşteri |
-| Kurst | Curvw | TCURV | TCURW | Exchange Rate Type | Kur Tipi |
-| Land1 | Landx | T005 | T005T | Country / Region Key | Ülke / Bölge Anahtarı |
-| Lgort | Lgobe | | T001L | **Storage Location** | Depo Yeri |
-| Matkl | Wgbez | T023 | T023T | Material Group | Mal Grubu |
-| Matnr | Maktx | | MAKT | Material | Malzeme |
-| Mtart | Mtbez | T134 | T134T | **Material Type** | Malzeme Türü |
-| Pltyp | Ptext | T189 | T189T | Price List Type | Fiyat Listesi Tipi |
-| Priok | Tagen | T356 | | Priority | Öncelik |
-| Prodh | Vtext | T179 | T179T | Product Hierarchy | Ürün Hiyerarşisi |
-| Pstyp | Ptext | T163Y | | Item Category | Kalem Tipi |
-| Stawn | Text1 | T604 | T604T | Commodity Code | İstatistiksel Mal Numarası |
-| Tcode | Ttext | TSTC | TSTCT | Transaction Code | İşlem Kodu |
-| Tplnr | Pltxt | IFLOT | IFLOTX | Functional Location | Teknik Yer |
-| Traty | Vtext | TVTY | TVTYT | Packaging Material Type | Ambalaj Malzemesi Türü |
-| Vkbur | Bezei | | TVKBT | Sales Office | Satış Bürosu |
-| Vkgrp | Bezei | TVKGR | TVGRT | Sales Group | Satış Grubu |
-| Vkorg | | TVKO | TVKOT | Sales Organization | Satış Organizasyonu |
-| Vtweg | Vtext | TVTW | TVTWT | Distribution Channel | Dağıtım Kanalı |
-| Waers | Ktext | TCURC | TCURT | Currency | Para Birimi |
-| Werks | Name1 | T001W | | **Plant** | Üretim Yeri |
+| Field | Text Field | Check / Selection Table | Text Table | Description |
+|---|---|---|---|---|
+| Arbpl | | CRHD | | Work Center |
+| Auart | Bezei | T350 | TVAKT | Sales Document Type |
+| Auart | Txt30 | | T003P | Order Type |
+| Blart | Ltext | T003 | T003T | Document Type |
+| Bname | | USR02 | | User Name |
+| Bsart | Batxt | T161 | T161T | Purchasing Document Type |
+| Bschl | Ltext | TBSL | TBSLT | **Posting Key** |
+| Bukrs | Butxt | T001 | | **Company Code** |
+| Bzirk | Bztxt | T171 | T171T | Sales District |
+| Eqart | Eartx | T370K | T370K_T | Object Type |
+| Eqtyp | Typtx | T370T | T370U | Equipment Type |
+| Equnr | Eqktx | EQUI | EQKT | Equipment |
+| Extwg | Ewbez | TWEW | TWEWT | External Material Group |
+| Fkart | Vtext | TVFK | TVFKT | Billing Type |
+| Inco1 | Bezei | TINC | TINCT | Incoterms |
+| Ingrp | | T024I | | Maintenance Planner Group |
+| Kdgrp | Ktext | T151 | T151T | Customer Group |
+| Konda | Vtext | T188 | T188T | Customer Price Group |
+| Ktokd | Txt30 | T077X | | Customer Account Group |
+| Ktokk | Txt30 | T077Y | | Vendor Account Group |
+| Kunnr | Name1 | KNA1 | | Customer |
+| Kurst | Curvw | TCURV | TCURW | Exchange Rate Type |
+| Land1 | Landx | T005 | T005T | Country / Region Key |
+| Lgort | Lgobe | | T001L | **Storage Location** |
+| Matkl | Wgbez | T023 | T023T | Material Group |
+| Matnr | Maktx | | MAKT | Material |
+| Mtart | Mtbez | T134 | T134T | **Material Type** |
+| Pltyp | Ptext | T189 | T189T | Price List Type |
+| Priok | Tagen | T356 | | Priority |
+| Prodh | Vtext | T179 | T179T | Product Hierarchy |
+| Pstyp | Ptext | T163Y | | Item Category |
+| Stawn | Text1 | T604 | T604T | Commodity Code |
+| Tcode | Ttext | TSTC | TSTCT | Transaction Code |
+| Tplnr | Pltxt | IFLOT | IFLOTX | Functional Location |
+| Traty | Vtext | TVTY | TVTYT | Packaging Material Type |
+| Vkbur | Bezei | | TVKBT | Sales Office |
+| Vkgrp | Bezei | TVKGR | TVGRT | Sales Group |
+| Vkorg | | TVKO | TVKOT | Sales Organization |
+| Vtweg | Vtext | TVTW | TVTWT | Distribution Channel |
+| Waers | Ktext | TCURC | TCURT | Currency |
+| Werks | Name1 | T001W | | **Plant** |
 
 Notes:
 
@@ -89,6 +89,7 @@ Notes:
 
 ## Related
 
+- [`../docs/Gateway-Development-Rules.md`](../docs/Gateway-Development-Rules.md) — authorization (section 7) and value helps
 - [`StandardSearchHelps.md`](StandardSearchHelps.md) — SAP-delivered search help objects
 - [`../MPC_EXT/METHODS/UtilClass.abap`](../MPC_EXT/METHODS/UtilClass.abap) — `add_value_help( )`, `set_drop_down_list( )`
 - [`../DPC_EXT/METHODS/GetEntitySet.abap`](../DPC_EXT/METHODS/GetEntitySet.abap) — search-help-backed `GET_ENTITYSET`

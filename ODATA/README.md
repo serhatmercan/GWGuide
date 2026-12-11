@@ -98,7 +98,7 @@ On the ABAP side, navigation is served by `GET_ENTITYSET` (via `it_navigation_pa
 
 | Option | Example | Notes |
 |---|---|---|
-| `$filter` | `?$filter=Bukrs eq '1000'` | See below |
+| `$filter` | `?$filter=Bukrs eq 'CC01'` | See below |
 | `$orderby` | `?$orderby=Erdat desc,Ebeln asc` | `asc` is the default |
 | `$select` | `?$select=Ernam,Bukrs,Ebeln` | Comma-separated, no spaces |
 | `$expand` | `?$expand=HeadToItemNav` | See above |
@@ -143,8 +143,8 @@ Operators: `eq` `ne` `gt` `ge` `lt` `le`, combined with `and` / `or` / `not` and
 Functions include `substringof`, `startswith`, `endswith`, `tolower`, `toupper`, `length`.
 
 ```
-?$filter=Bukrs eq '1000'
-?$filter=Bukrs eq '1000' and Werks eq '0001'
+?$filter=Bukrs eq 'CC01'
+?$filter=Bukrs eq 'CC01' and Werks eq 'PL01'
 ?$filter=Erdat ge datetime'2021-12-26T00:00:00' and Erdat le datetime'2022-12-26T00:00:00'
 ?$filter=substringof('EXAMPLE',Ernam)
 ?$filter=startswith(Matnr,'A')
@@ -155,7 +155,7 @@ Functions include `substringof`, `startswith`, `endswith`, `tolower`, `toupper`,
 
 | EDM type | Literal | Example |
 |---|---|---|
-| `Edm.String` | `'…'` | `'1000'` |
+| `Edm.String` | `'…'` | `'CC01'` |
 | `Edm.DateTime` | `datetime'yyyy-mm-ddThh:mm:ss'` | `datetime'2021-12-26T00:00:00'` |
 | `Edm.Time` | `time'PT08H30M'` | duration form |
 | `Edm.DateTimeOffset` | `datetimeoffset'…'` | separate type — `Edm.DateTime` carries **no** offset |
@@ -226,7 +226,7 @@ parameters and are release- and configuration-dependent.
 
 | Parameter | Purpose |
 |---|---|
-| `sap-client=100` | Logon client |
+| `sap-client=<client>` | Logon client; use your own client number |
 | `sap-language=EN` | Logon language |
 | `sap-statistics=true` | Return Gateway performance statistics headers |
 | `$format=xlsx` | **SAP-specific.** Spreadsheet export. Not an OASIS OData V2 `$format` value — availability depends on the SAP Gateway release and on the service/hub configuration. Do not rely on it as a standard feature. |
@@ -263,6 +263,7 @@ Function imports are invoked as `GET` or `POST` depending on how they were model
 
 ## Related
 
+- [`../docs/Gateway-Development-Rules.md`](../docs/Gateway-Development-Rules.md) — rules for implementing what these URIs call
 - [`../BATCH/README.md`](../BATCH/README.md) — `$batch` and changesets
 - [`../DATA_MODEL/README.md`](../DATA_MODEL/README.md) — the model behind these URIs
 - [`ValueHelpSources.md`](ValueHelpSources.md) — field/table sources for value helps
