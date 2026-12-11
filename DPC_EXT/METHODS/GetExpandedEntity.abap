@@ -86,10 +86,10 @@
         " ---------------------------------------------------------------
         " 4) Not found.
         "    OData V2 expects 404 for a GET on a non-existent entity.
-        "    A business exception carrying a clear message is the portable
-        "    form. Gateway also offers message codes that map to specific
-        "    HTTP statuses, but the exact constant is release-specific -
-        "    NEEDS OFFICIAL VERIFICATION before using one here.
+        "    Raise a business exception with a clear message, and pass
+        "    http_status_code = gcs_http_status_codes-not_found: the
+        "    business exception has no default HTTP status (GW Rules 4.5,
+        "    5.1).
         " ---------------------------------------------------------------
         IF ls_header IS INITIAL.
           lo_message_container->add_message_text_only( iv_msg_type = 'E'

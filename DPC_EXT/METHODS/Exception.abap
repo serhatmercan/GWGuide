@@ -1,9 +1,11 @@
 *&---------------------------------------------------------------------
 *& Gateway error and message handling - CANONICAL REFERENCE
 *&---------------------------------------------------------------------
-*& This is the reference the other DPC_EXT examples in this repository
-*& point at. It is a sequence of STATEMENT FRAGMENTS, not a complete
-*& method: paste the parts you need into your own DPC_EXT method.
+*& REFERENCE COOKBOOK - READ BEFORE COPYING
+*&
+*& STATEMENT FRAGMENTS, not a complete method. This is the reference the
+*& other DPC_EXT examples in this repository point at: paste the parts you
+*& need into your own DPC_EXT method.
 *&
 *& THE TWO GATEWAY EXCEPTION TYPES - pick deliberately
 *&
@@ -48,13 +50,16 @@ DATA(lv_entity_name)       = io_tech_request_context->get_entity_type_name( ).
 
 " ... call your BAPI / RFC, filling lt_return ...
 
-" Persist the backend messages for support. rfc_save_log( ) writes the
-" return table into the Gateway error log, correlated with the entity type
-" and the key table - which is what makes an RFC-based DPC supportable.
-" It is LOGGING ONLY: it does not commit, does not roll back and does not
-" affect the response.
-" NEEDS OFFICIAL VERIFICATION: its exact signature and log target are
-" release-specific.
+" Persist the backend messages for support. rfc_save_log( ) passes the
+" return table, the entity type and the key table to the Gateway log -
+" which is what makes an RFC-based DPC supportable.
+"
+" In the source read for the GW rules, the generated method hands the
+" logger AND the message container to
+" /IWBEP/CL_SB_GEN_DPC_RT_UTIL=>RFC_SAVE_LOG, so it may do more than log.
+" Do not rely on it to raise: keep the E / A / X check below (GW Rule
+" 5.4). VERSION-DEPENDENT: rfc_save_log( ).
+" NOT A RELEASED API - verify in your system.
 IF lt_return IS NOT INITIAL.
   me->/iwbep/if_sb_dpc_comm_services~rfc_save_log( iv_entity_type = lv_entity_name
                                                    it_return      = lt_return
@@ -67,7 +72,8 @@ ENDIF.
 lo_message_container->add_messages_from_bapi( it_bapi_messages          = lt_return
                                               iv_add_to_response_header = abap_true ).
 
-" Decide. E (error), A (abort) and X (exit) all mean failure - checking
+" Decide. E (error) and A (abort) mean failure; X is treated as a failure
+" too, as a defensive check (ABAPGuide Rule 6.9, GW Rule 5.4). Checking
 " only 'E' misses aborts.
 IF line_exists( lt_return[ type = 'E' ] )
 OR line_exists( lt_return[ type = 'A' ] )
@@ -76,9 +82,11 @@ OR line_exists( lt_return[ type = 'X' ] ).
                           message_container = lo_message_container ).
 ENDIF.
 
-" Only past this point may the operation be treated as successful - and
-" only here may a commit be issued. See the root README, "Transaction
-" Handling (SAP LUW)".
+" Only past this point may the operation be treated as successful. A CRUD
+" method still issues no commit: the framework commits the request (GW
+" Rules 6.1, 6.3). Only a remote BAPI is committed, on its own
+" destination (GW Rule 6.4). See the root README, "Transaction Handling
+" (SAP LUW)".
 
 
 *&---------------------------------------------------------------------
@@ -128,8 +136,10 @@ TRY.
     " ... call that may raise something unexpected ...
 
   CATCH cx_root INTO DATA(lx_root).
-    " Keep the original exception via PREVIOUS so the chain survives for
-    " the short dump / log. Return a safe message to the client - never
+    " CONTRADICTS GW RULE 5.5 - CORRECTED IN A PLANNED PASS. The framework
+    " puts the text and class name of every PREVIOUS exception into the
+    " error details of the response. Log lx_root instead, and raise
+    " without it as PREVIOUS. Return a safe message to the client - never
     " lx_root->get_text( ).
     lo_message_container->add_message_text_only(
         iv_msg_type = 'E'

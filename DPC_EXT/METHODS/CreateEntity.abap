@@ -8,8 +8,10 @@
 *& propagating BAPI messages. It performs NO persistence - no INSERT, no
 *& BAPI call - and therefore owns no transaction.
 *&
-*& For a complete create including the commit rule see
+*& For a complete create through a function module see
 *& CreateDeepEntity.abap; for the remote-call variant see UpdateEntity.abap.
+*& The method issues no commit: the framework commits the request (GW
+*& Rules 6.1, 6.3).
 *&
 *& AUTHORIZATION BOUNDARY
 *& Gateway authenticates the caller and checks service access; it does not
@@ -48,10 +50,11 @@
 
     " ---------------------------------------------------------------
     " 2) <-- perform the actual create here (BAPI / RFC / INSERT).
-    "        Then apply the commit rule shown in CreateDeepEntity.abap:
+    "        Then:
     "          - add the messages to the container
-    "          - on E / A / X: raise, do NOT commit
-    "          - only on success: commit
+    "          - on E / A / X: raise (GW Rule 5.4)
+    "          - never commit: the framework commits the request (GW
+    "            Rules 6.1, 6.3)
     " ---------------------------------------------------------------
 
     " ---------------------------------------------------------------

@@ -427,7 +427,7 @@
 
     " 5) Map the result list into entities.
     "
-    "    NEEDS OFFICIAL VERIFICATION: TT_RESULT_LIST is a FLAT list - one
+    "    VERSION-DEPENDENT: TT_RESULT_LIST layout. It is a FLAT list - one
     "    row per FIELD per RECORD - and the component that identifies the
     "    record position is release-specific. Check the type in SE11/SE24
     "    on your own system and group by that component, otherwise you get

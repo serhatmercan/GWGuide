@@ -14,25 +14,21 @@
 *& inside the called function module. No authorization object is invented
 *& in this repository.
 *&
-*& SCOPE: STANDALONE REQUEST / RFC TRANSACTION PATTERN
-*& Example 2 demonstrates a STANDALONE (non-$batch) request that calls a
-*& remote-enabled function module and owns the commit decision itself.
-*&
-*& It is NOT universally applicable. Inside a multi-operation $batch
-*& CHANGESET the transaction boundary belongs to the Gateway changeset
-*& processing, not to the individual CRUD method - see the note at the
-*& commit and the root README, "Transaction Handling (SAP LUW)".
-*&
-*& TRANSACTION (SAP LUW) - standalone case
-*& Validate the business return table BEFORE committing.
+*& TRANSACTION (SAP LUW)
+*& The framework commits the request's local LUW (GW Rules 6.1, 6.3), so a
+*& local call needs no commit. A function module called WITH a destination
+*& runs in its own LUW on the target system and is committed on that
+*& destination - in a standalone request only, after the E/A/X check (GW
+*& Rules 5.4, 6.4). Example 2 still commits in both branches: the local
+*& commit contradicts GW Rule 6.3 and is removed in a planned pass. See
+*& the root README, "Transaction Handling (SAP LUW)".
 *&---------------------------------------------------------------------
 
-  " ---------------------------------------------------------------------
-  " Example 1 - SKELETON ONLY.
-  " Shows how to read the request payload and how to return messages.
-  " It performs NO write and therefore owns no transaction. Add your own
-  " persistence plus the commit rule from example 2 before using it.
-  " ---------------------------------------------------------------------
+*&---------------------------------------------------------------------
+*& Example 1 - skeleton: read the payload and return messages
+*&---------------------------------------------------------------------
+  " It performs NO write. Add your own persistence before using it; the
+  " method still issues no commit (GW Rule 6.1).
   METHOD xxx_update_entity.
 
     DATA ls_data   LIKE er_entity.        " er_entity is a STRUCTURE here
@@ -57,7 +53,7 @@
     DATA ls_keys TYPE zcl_zsm_tst_mpc=>ts_keys.
     io_tech_request_context->get_converted_keys( IMPORTING es_key_values = ls_keys ).
 
-    " <-- perform the actual update here, then apply the commit rule from
+    " <-- perform the actual update here, then check E / A / X as in
     "     example 2. Nothing is written in this skeleton.
 
     " Echo the updated entity back to the client.
@@ -74,10 +70,11 @@
   ENDMETHOD.
 
 
-  " ---------------------------------------------------------------------
-  " Example 2 - update through a remote-enabled function module, with the
-  " full local-vs-remote branch and the correct commit rule.
-  " ---------------------------------------------------------------------
+*&---------------------------------------------------------------------
+*& Example 2 - update through a remote-enabled function module
+*&---------------------------------------------------------------------
+  " Shows the local-vs-remote branch. Only the remote branch may commit,
+  " on its destination (GW Rule 6.4).
   METHOD xxx_update_entity.
 
     CONSTANTS lc_rfc_name TYPE tfdir-funcname VALUE 'ZSM_FM_001'.
@@ -170,9 +167,9 @@
 
     " ---------------------------------------------------------------
     " 5) TRANSACTION DECISION.
-    "    E / A / X mean the business operation failed -> raise, do NOT
-    "    commit. Committing here would persist a failed update and return
-    "    HTTP 204 as if it had worked.
+    "    E / A / X mean the business operation failed -> raise (GW Rule
+    "    5.4). Never commit on this path: it would persist a failed update
+    "    and return HTTP 204 as if it had worked.
     " ---------------------------------------------------------------
     IF line_exists( lt_return[ type = 'E' ] )
     OR line_exists( lt_return[ type = 'A' ] )
@@ -184,24 +181,16 @@
     " ---------------------------------------------------------------
     " STANDALONE REQUEST ONLY - DO NOT COPY INTO CHANGESET PROCESSING
     "
-    " Success path of a standalone (non-$batch) request, so this method
-    " owns the commit.
+    " Remote branch (GW Rule 6.4): the call ran in its own LUW on the
+    " target system, so the commit is issued THERE - hence iv_rfc_dest.
+    " Local branch: the framework commits the request's LUW (GW Rule 6.3).
+    " The commit for an initial destination contradicts that rule and is
+    " removed in a planned pass.
     "
-    " A remote call runs in its own LUW on the target system, so the commit
-    " has to be issued THERE - hence iv_rfc_dest. A local call shares this
-    " LUW. That local-vs-remote distinction is the point of this example.
-    "
-    " This explicit commit is NOT suitable inside a multi-operation $batch
-    " changeset: a changeset is an atomic LUW, and committing per operation
-    " destroys that atomicity - a later failure in the same changeset can
-    " no longer undo what this operation already committed. Changeset
-    " transaction handling must be designed through the Gateway changeset
-    " lifecycle (CHANGESET_BEGIN / CHANGESET_END / CHANGESET_PROCESS)
-    " instead. See BATCH/README.md.
-    "
-    " commit_work( ) is the SEGW-generated DPC helper; its exact signature
-    " and behaviour are release-dependent - NEEDS OFFICIAL VERIFICATION for
-    " your SAP_GWFND release.
+    " commit_work( ) is the helper of the SEGW-generated DPC. In the source
+    " read for the GW rules it calls BAPI_TRANSACTION_COMMIT - locally for
+    " an initial or NONE destination, otherwise on the given destination.
+    " VERSION-DEPENDENT: commit_work( ).
     " ---------------------------------------------------------------
     me->/iwbep/if_sb_dpc_comm_services~commit_work( iv_rfc_dest = lv_destination ).
 

@@ -30,12 +30,12 @@
 *&              io_tech_request_context
 *&   EXPORTING  er_entityset  es_response_context
 *&
-*& NEEDS OFFICIAL VERIFICATION (narrow): iv_entity_set_name and
-*& iv_filter_string are passed in the super call below. Both are confirmed
-*& present on the closely related GET_EXPANDED_ENTITYSET, but the two
-*& published parameter lists for the plain GET_ENTITYSET omit them. Check
-*& the interface in SE24 on your release and drop them from the super call
-*& if they are not there.
+*& iv_entity_set_name and iv_filter_string are passed in the super call
+*& below. The published parameter lists for GET_ENTITYSET omit them, but in
+*& the source read for the GW rules the framework's own call of
+*& GET_ENTITYSET in /IWBEP/CL_MGW_ABS_DATA passes both.
+*& VERSION-DEPENDENT: GET_ENTITYSET parameter list. Check the interface in
+*& SE24 on your release.
 *&---------------------------------------------------------------------
 
   METHOD /iwbep/if_mgw_appl_srv_runtime~get_entityset.

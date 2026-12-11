@@ -69,9 +69,9 @@
 
     " ---------------------------------------------------------------
     " 4) Not found -> OData V2 expects 404, not an empty HTTP 200.
-    "    A business exception with a clear message is the portable form.
-    "    Gateway message codes that map to a specific HTTP status are
-    "    release-specific - NEEDS OFFICIAL VERIFICATION before using one.
+    "    Raise a business exception with a clear message, and pass
+    "    http_status_code = gcs_http_status_codes-not_found: the business
+    "    exception has no default HTTP status (GW Rules 4.5, 5.1).
     " ---------------------------------------------------------------
     IF NOT line_exists( lt_documents[ 1 ] ).
       lo_message_container->add_message_text_only( iv_msg_type = 'E'
@@ -150,9 +150,9 @@
     " 7) Return the stream. The MIME type here becomes the response
     "    Content-Type.
     "
-    "    NEEDS OFFICIAL VERIFICATION: the concrete stream structure type
-    "    (ty_s_media_resource here) depends on what the generated DPC/MPC
-    "    provides in your release - check the generated class.
+    "    VERSION-DEPENDENT: stream structure type. ty_s_media_resource is
+    "    the type used here; check which type the generated DPC/MPC of
+    "    your service provides.
     " ---------------------------------------------------------------
     ls_stream = VALUE #( mime_type = lv_mime_type
                          value     = lv_content ).

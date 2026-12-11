@@ -15,17 +15,17 @@
 *& call, or verifiably inside the called function module. No authorization
 *& object is invented in this repository.
 *&
-*& SCOPE: STANDALONE REQUEST / RFC TRANSACTION PATTERN
-*& This example demonstrates a STANDALONE (non-$batch) request that calls
-*& a business function module and owns the commit decision itself.
+*& TRANSACTION (SAP LUW)
+*& The framework commits a standalone request after this method returns
+*& without an exception, and a changeset after CHANGESET_END (GW Rules
+*& 6.1, 6.3). This method therefore issues no commit. The commit_work( )
+*& call below contradicts GW Rule 6.3 and is removed in a planned pass -
+*& do not copy it.
 *&
-*& It is NOT universally applicable. Inside a multi-operation $batch
-*& CHANGESET the transaction boundary belongs to the Gateway changeset
-*& processing, not to the individual CRUD method - see the note at the
-*& commit below and the root README, "Transaction Handling (SAP LUW)".
-*&
-*& TRANSACTION (SAP LUW) - standalone case
-*& Validate the business return table FIRST, commit ONLY on success.
+*& Validate the business return table FIRST and raise on failure (GW Rule
+*& 5.4). A failed request is not rolled back by the framework, so it must
+*& leave nothing behind (GW Rule 6.3). See the root README, "Transaction
+*& Handling (SAP LUW)".
 *&---------------------------------------------------------------------
 
   METHOD /iwbep/if_mgw_appl_srv_runtime~create_deep_entity.
@@ -83,10 +83,11 @@
 
         " ---------------------------------------------------------------
         " 5) TRANSACTION DECISION - the important part.
-        "    E (error), A (abort) and X (exit) all mean the operation
-        "    failed. On failure: surface the messages and raise. Do NOT
-        "    commit - committing here would persist a partially created
-        "    composite object and report HTTP 201 for a failed request.
+        "    E (error) and A (abort) mean the operation failed; X is
+        "    treated as a failure too, as a defensive check (ABAPGuide
+        "    Rule 6.9, GW Rule 5.4). On failure: surface the messages and
+        "    raise. Never commit - a commit would persist a partially
+        "    created composite object.
         " ---------------------------------------------------------------
         lo_message_container->add_messages_from_bapi( it_bapi_messages          = lt_return
                                                       iv_add_to_response_header = abap_true ).
@@ -99,22 +100,16 @@
         ENDIF.
 
         " ---------------------------------------------------------------
-        " STANDALONE REQUEST ONLY - DO NOT COPY INTO CHANGESET PROCESSING
+        " CONTRADICTS GW RULE 6.3 - DO NOT COPY. REMOVED IN A PLANNED PASS.
         "
-        " Success path of a standalone (non-$batch) request, so this method
-        " owns the commit.
+        " The framework commits this standalone request itself after the
+        " method returns (GW Rule 6.3). Inside a changeset with several
+        " operations a commit here breaks the changeset's atomicity (GW
+        " Rule 6.1).
         "
-        " This explicit commit is NOT suitable inside a multi-operation
-        " $batch changeset: a changeset is an atomic LUW, and committing
-        " per operation destroys that atomicity - once this operation has
-        " committed, a later failure in the same changeset can no longer
-        " undo it. Changeset transaction handling must be designed through
-        " the Gateway changeset lifecycle (CHANGESET_BEGIN / CHANGESET_END
-        " / CHANGESET_PROCESS) instead. See BATCH/README.md.
-        "
-        " commit_work( ) is the SEGW-generated DPC helper; its exact
-        " behaviour is release-dependent - NEEDS OFFICIAL VERIFICATION for
-        " your SAP_GWFND release.
+        " commit_work( ) is the helper of the SEGW-generated DPC. In the
+        " source read for the GW rules it calls BAPI_TRANSACTION_COMMIT.
+        " VERSION-DEPENDENT: commit_work( ).
         " ---------------------------------------------------------------
         me->/iwbep/if_sb_dpc_comm_services~commit_work( ).
 

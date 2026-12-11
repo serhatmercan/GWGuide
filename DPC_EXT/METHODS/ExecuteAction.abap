@@ -114,11 +114,12 @@
     ENDIF.
 
     " ---------------------------------------------------------------
-    " 6) If this function import CHANGED business state, apply the same
-    "    commit rule as the CRUD methods: commit only after the return
-    "    table has been validated. See CreateDeepEntity.abap and the root
-    "    README, "Transaction Handling (SAP LUW)". A read-only function
-    "    import (as modelled here, HTTP GET) owns no transaction.
+    " 6) A function import that changes business state is modelled as
+    "    POST and follows the CRUD rules: validate the return table and
+    "    raise on failure, but issue no commit - the framework commits the
+    "    request (GW Rules 6.1, 6.3). See the root README, "Transaction
+    "    Handling (SAP LUW)". A read-only function import (as modelled
+    "    here, HTTP GET) writes nothing.
     " ---------------------------------------------------------------
 
     " ---------------------------------------------------------------

@@ -73,10 +73,9 @@
     " makes a missing record indistinguishable from an empty one, and a
     " Fiori object page renders blank with no explanation.
     "
-    " A business exception with a clear message is the portable form.
-    " Gateway also offers message codes that map to a specific HTTP
-    " status, but the exact constant is release-specific -
-    " NEEDS OFFICIAL VERIFICATION before using one here.
+    " Raise a business exception with a clear message, and pass
+    " http_status_code = gcs_http_status_codes-not_found: the business
+    " exception has no default HTTP status (GW Rules 4.5, 5.1).
     " ---------------------------------------------------------------
     IF sy-subrc <> 0.
       lo_message_container->add_message_text_only( iv_msg_type = 'E'

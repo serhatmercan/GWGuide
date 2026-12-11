@@ -16,15 +16,12 @@
 *& because the correct one is application-specific.
 *&
 *& TRANSACTION (SAP LUW)
-*& No COMMIT WORK is issued here on purpose. Transaction ownership for a
-*& direct database write depends on the request context:
-*&   - a standalone request may be committed by the framework at the end
-*&     of the request
-*&   - inside a $batch changeset the changeset is meant to be atomic, so
-*&     committing per operation breaks that atomicity (see BATCH/README.md)
-*& Decide who owns the LUW for your service and write it down. Do not add
-*& a blanket "commit after every write" rule. The exact framework
-*& behaviour is release-specific - NEEDS OFFICIAL VERIFICATION.
+*& No COMMIT WORK here, by rule. The framework commits a standalone
+*& request after this method returns without an exception, and a
+*& changeset after CHANGESET_END (GW Rules 6.1, 6.3). Inside a changeset
+*& with several operations a commit here would break its atomicity (see
+*& BATCH/README.md). Run every check before the DELETE: a request that
+*& fails after it is not rolled back by the framework (GW Rule 6.3).
 *&---------------------------------------------------------------------
 
   METHOD xxxset_delete_entity.
@@ -67,9 +64,9 @@
     " 4) Not found.
     "    OData V2 expects 404 for a DELETE on a non-existent resource.
     "    Without this check, deleting the same key twice succeeds twice.
-    "    A business exception with a clear message is the portable form;
-    "    Gateway message codes that map to a specific HTTP status are
-    "    release-specific - NEEDS OFFICIAL VERIFICATION before using one.
+    "    Raise a business exception with a clear message, and pass the
+    "    status explicitly: the business exception has no default HTTP
+    "    status (GW Rules 4.5, 5.1).
     " ---------------------------------------------------------------
     IF sy-subrc <> 0.
       lo_message_container->add_message_text_only( iv_msg_type = 'E'
