@@ -1,6 +1,6 @@
 # Gateway Development Rules
 
-> 📝 **Status:** sections 0–6 adopted; sections 7–13 (security, media streams, `$batch`, destinations, performance, testing, quality gates) are planned. 7 statements still to be verified, marked **[verify]**.
+> 📝 **Status:** sections 0–13 adopted. 5 statements still to be verified, marked **[verify]**.
 
 ## 0 Purpose and Status
 
@@ -179,7 +179,7 @@ The cookbook file [`../DESTINATION/Destination.abap`](../DESTINATION/Destination
 - Pattern 3 derives the destination from `sy-sysid`. It is an anti-pattern under ABAPGuide Rule 8.5.
 - Use Pattern 2.
 
-Section 10 (planned) covers system aliases and destinations in full.
+Section 10 covers what the DPC does with the destination.
 
 ---
 
@@ -224,13 +224,13 @@ Enforce business authorization in the DPC or in the unit it calls ([ABAPGuide Ru
 " <-- BUSINESS AUTHORIZATION CHECK BELONGS HERE.
 ```
 
-Section 7 (planned) covers security in full.
+Section 7 covers security in full.
 
 ### 3.4 Model a function import that changes data with `POST`
 
 A function import has an HTTP method in the model. Use `GET` only for a function import that reads. Use `POST` for one that changes data.
 
-`GET` is defined as safe in HTTP. Browsers, proxies and the UI may repeat or prefetch it. Gateway expects a CSRF token only for modifying requests, so a changing `GET` also escapes the CSRF check **[verify: CSRF handling of function imports on your release]**.
+`GET` is defined as safe in HTTP. Browsers, proxies and the UI may repeat or prefetch it. Gateway requires a CSRF token only for modifying HTTP methods, so a changing `GET` also escapes the CSRF check. Rule 7.4 gives the source this rests on.
 
 This is a team rule.
 
@@ -502,9 +502,10 @@ In the source read for these rules, `/IWBEP/CL_MGW_LOCAL_HANDLER` processes a st
 
 - It calls the DPC's create, update, delete or function-import method directly. `CHANGESET_BEGIN` and `CHANGESET_END` of the DPC are called only for the operations of a `$batch` changeset, so a redefinition of them does not run for a standalone request.
 - When the request ends without an exception and is not part of a `$batch`, `FINALIZE_REQUEST` issues `COMMIT WORK`. This covers create, update, delete, deep insert, media create and function imports.
-- When the request ends with an exception, the framework does not commit. The handler code read contains no `ROLLBACK WORK` for this case either **[verify: what happens to the database changes of a failed standalone request on your release]**.
+- When the request ends with an exception, the framework does not commit, and none of the layers read issues `ROLLBACK WORK`. This covers `FINALIZE_REQUEST` and the RFC function module `/IWBEP/FM_MGW_CREATE_ENTITY`, which the hub calls; the only rollback there covers a failed store of an idempotent result.
+- The ABAP keyword documentation says that an ICF server program commits the database before each response is sent ([Database Commit](https://help.sap.com/doc/abapdocu_752_index_htm/7.52/en-US/abendb_commit.htm)). So treat direct database changes made before the exception as committed. Function modules registered in the update task do not run, because only `COMMIT WORK` starts them.
 
-So a CRUD method never commits, in a standalone request as in a changeset (6.1). For a failed request:
+So a CRUD method never commits, in a standalone request as in a changeset (6.1). A failed request must leave nothing behind:
 
 - run every check, including 5.4, before the first change;
 - raise as soon as a check fails;
@@ -531,3 +532,314 @@ The framework's commit (6.1, 6.3) does not reach the other system, so the remote
 A changeset with several remote changes needs a design of its own, for example collecting the operations and writing them in one remote call in `CHANGESET_END` (6.2).
 
 This is a team rule.
+
+---
+
+## 7 Security
+
+Gateway authenticates the caller and checks that the user may start the service. In the source read for these rules, the RFC entry point `/IWBEP/FM_MGW_CREATE_ENTITY` runs `" authority check on the service doc name` before it calls the DPC. That check covers the service, not the business object. Whether this user may read or change this order is decided in the DPC or in the classes it calls.
+
+> ⚠️ **VERSION-DEPENDENT: service authorization check.** Read in the source of one sandbox release.
+
+### 7.1 Check business authorization for every read and every change, in the DPC or in the class it calls
+
+[ABAPGuide Rule 8.1](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#81-check-authorization-wherever-business-data-is-read-or-changed-and-evaluate-sy-subrc) and [ABAPGuide Rule 8.13](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#813-check-business-authorizations-in-every-http-handler-and-store-no-logon-data-in-a-service) apply to every DPC method that returns or changes business data:
+
+- `GET_ENTITY`, `GET_ENTITYSET` and the navigation reads behind `$expand`;
+- `GET_STREAM` and the other stream methods (section 8);
+- create, update and delete methods, and function imports;
+- value-help entity sets (7.5).
+
+Check after the key is read (4.4) and before data leaves or changes. Examples mark the place and invent no authorization object ([ABAPGuide Rule 8.2](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#82-in-guide-examples-mark-where-the-check-belongs-never-invent-an-authorization-object)). Put the check behind an interface so that ABAP Unit can replace it ([ABAPGuide Rule 8.17](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#817-put-authorization-checks-behind-an-interface-test-the-business-logic-with-a-double-and-the-check-with-the-abap-unit-authorization-test-environment)).
+
+```abap
+" ✅ key, then authorization, then data
+METHOD headerset_get_entity.
+  DATA header_key TYPE zcl_zsm_mpc=>ts_header.
+  io_tech_request_context->get_converted_keys( IMPORTING es_key_values = header_key ).
+
+  " <-- BUSINESS AUTHORIZATION CHECK BELONGS HERE.
+
+  er_entity = CORRESPONDING #( order_reader->read( header_key-order_id ) ).
+ENDMETHOD.
+```
+
+A model flag does not replace this check (3.3). This is a team rule.
+
+### 7.2 Take the caller's identity from `sy-uname`; never from a header, a key or the payload
+
+The request runs under the authenticated user, and `sy-uname` names that user. HTTP headers, URI keys and payload fields are written by the client. Never use them to decide who the caller is, whose data is shown, or what goes into a "changed by" field. Read headers only for correlation and diagnostics.
+
+The cookbook file [`../SYSTEM/UserInfo.abap`](../SYSTEM/UserInfo.abap) shows both cases. This is a team rule.
+
+### 7.3 Treat filter, sort and search values as untrusted input; never insert them into SQL text
+
+`$filter`, `$orderby` and the `search` string come from the client, just like the keys (4.4). Read the filter through the filter object `io_tech_request_context->get_filter( )`:
+
+- Use `get_filter_select_options( )` and pass the ranges to `IN` conditions in ABAP SQL.
+- Do not paste `get_filter_string( )` or a search string into a dynamic `WHERE` clause.
+- Map every property name from `$orderby` to a fixed list of field names before you build a dynamic `ORDER BY`.
+
+This is [ABAPGuide Rule 8.4](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#84-build-dynamic-sql-and-other-dynamic-tokens-only-from-validated-input) applied to query options.
+
+The filter interface `/IWBEP/IF_MGW_REQ_FILTER` documents a trap in its method `CONVERT_SELECT_OPTION`. When a conversion finds no matching value, the range comes back empty and `ev_no_matching_values_found` is set. An empty range in `WHERE field IN range` selects every row. Check the flag and return an empty result.
+
+> ⚠️ **VERSION-DEPENDENT: filter object methods.** Read in the source of `/IWBEP/IF_MGW_REQ_FILTER` on one sandbox release.
+
+### 7.4 Change data only through `POST`, `PUT`, `MERGE`, `PATCH` or `DELETE`, and keep the CSRF check switched on
+
+In the source read for these rules, `/IWFND/CL_SODATA_HTTP_HANDLER` checks the CSRF token in its method `PROCESS_MICRO_HUB_REQUEST_17` as follows:
+
+- For `POST`, `PUT`, `PATCH`, `MERGE` and `DELETE`, a missing or invalid token ends the request with HTTP 403.
+- For `GET`, the token is validated only when the client sends one. A `GET` without a token passes.
+- The ICF service parameter `~CHECK_CSRF_TOKEN` with the value `0` switches the check off.
+
+So a function import modelled with `GET` that changes data is open to cross-site request forgery. The framework also commits after every successful function import (6.3), whatever its HTTP method. This settles 3.4: model a changing function import with `POST`.
+
+Never switch the CSRF check off for a service that changes data. Consumers fetch the token with `X-CSRF-Token: Fetch` and send it with every modifying request; [`../BATCH/README.md`](../BATCH/README.md) shows it for `$batch`.
+
+> ⚠️ **VERSION-DEPENDENT: CSRF handling.** Read in the source of one sandbox release; the class has older variants of the method. Check the request processing of your `SAP_GWFND` release.
+>
+> 📝 **Not a released API.** Verify availability and stability in your system.
+
+### 7.5 Protect value helps over personal data like any other read
+
+A value-help entity set (2.5) is a read of business data. A set over users, employees, business partners or customers lists personal data to every user of the service unless it is restricted. For such a set:
+
+- check authorization as in 7.1;
+- return only the fields the selection needs, such as the ID and the name, and no address or contact data ([ABAPGuide Rule 8.8](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#88-log-no-secrets-and-no-personal-data-beyond-what-the-purpose-needs));
+- require a filter or a search string, and bound the result (11.2).
+
+The value-help sources of this guide are listed in [`../ODATA/ValueHelpSources.md`](../ODATA/ValueHelpSources.md). This is a team rule.
+
+---
+
+## 8 Media Streams
+
+A media entity type carries a binary, such as a PDF or an image, next to its properties. SAP's documentation for `/IWBEP/IF_MGW_APPL_SRV_RUNTIME` describes the methods ([/IWBEP/IF_MGW_APPL_SRV_RUNTIME](https://help.sap.com/doc/saphelp_nw75/7.5.5/en-US/05/fb2651c294256ee10000000a445394/content.htm)):
+
+- `CREATE_STREAM` creates the media resource and its media link entry;
+- the `Slug` header, defined by the Atom publishing protocol, is passed in `IV_SLUG` as a hint for storing the binary;
+- `IS_MEDIA_RESOURCE` carries the content type and the binary;
+- `GET_STREAM` returns the binary and its MIME type in `ER_STREAM`.
+
+The cookbook files are [`../DPC_EXT/METHODS/CreateStream.abap`](../DPC_EXT/METHODS/CreateStream.abap) and [`../DPC_EXT/METHODS/GetStream.abap`](../DPC_EXT/METHODS/GetStream.abap). The model side is described in [`../DATA_MODEL/README.md`](../DATA_MODEL/README.md).
+
+### 8.1 Take the key of a stream from the URI; treat the Slug and the MIME type as client data
+
+In the source read for these rules, `/IWBEP/CL_MGW_ABS_DATA` takes the Slug unchanged from the request (`READ TABLE ls_request_context-parameters WITH KEY name = gcs_parameters-slug`). The MIME type in `IS_MEDIA_RESOURCE` is the content type the client declared. Neither is checked against anything.
+
+So:
+
+- the business object a stream belongs to comes from the URI key (4.4), never from the Slug;
+- the owner of a stream is `sy-uname` (7.2), never a Slug value;
+- a file name from the Slug is cut to a maximum length, freed of path separators and control characters, and stored only as a display name.
+
+> ⚠️ **VERSION-DEPENDENT: Slug handling.** Read in the source of one sandbox release.
+
+This is a team rule.
+
+### 8.2 Check content type and size against an allow-list before you store a stream
+
+The framework checks almost nothing. In the source read for these rules, only the stream update path in `/IWBEP/IF_MGW_CORE_SRV_RUNTIME~UPDATE_ENTITY` of `/IWBEP/CL_MGW_ABS_DATA` refuses an empty MIME type, with HTTP 400 (`mime_type_missing`). The create path passes the declared type on unchecked, and no path compares the binary with its declared type.
+
+Before storing, check in `CREATE_STREAM` and `UPDATE_STREAM`:
+
+- the MIME type against a list of allowed types for this entity set;
+- the size of `is_media_resource-value` (`xstrlen( )`) against a maximum;
+- where the content matters, the first bytes of the binary against the declared type.
+
+Reject a wrong type with `/iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-unsupported_media_type` (415) and other violations with `bad_request` (5.1).
+
+This is a team rule.
+
+### 8.3 Return a stream with its stored MIME type, and build headers only from stored, cleaned values
+
+`GET_STREAM` returns the MIME type that was stored with the binary, not one derived from the request. A file name for the download goes into a `Content-Disposition` header. Build it only from the stored and cleaned name (8.1), and never copy a request value into a response header.
+
+Headers are set with `/iwbep/if_mgw_conv_srv_runtime~set_header( )`. In the source read, this method does nothing in defer mode except mark the call as not allowed (9.2).
+
+`GET_STREAM` is the classic place of an insecure direct object reference: the key comes from the URI and can be enumerated. Check authorization as in 7.1.
+
+> ⚠️ **VERSION-DEPENDENT: response headers of a stream.** Read in the source of `/IWBEP/CL_MGW_ABS_DATA` on one sandbox release.
+
+This is a team rule.
+
+---
+
+## 9 `$batch`
+
+A `$batch` request bundles several operations in one HTTP request; SAP's feature overview lists batch handling from SAP Gateway 2.0 SP 04 ([OData in SAP Gateway - Feature Overview](https://help.sap.com/doc/saphelp_nw75/7.5.5/en-US/97/422751c639276ee10000000a445394/content.htm)). Modifying operations in a changeset form one unit; their transaction rules are 6.1 and 6.2. The request format is described in [`../BATCH/README.md`](../BATCH/README.md).
+
+> ⚠️ **VERSION-DEPENDENT: batch features.** The feature overview names the support package of each feature. Check the documentation of your release.
+
+### 9.1 Write every modifying method so that it can run as one operation of a changeset
+
+UI5 batches its requests unless batching is switched off, so every create, update and delete method runs in a changeset sooner or later. Write it for that case:
+
+- no commit and no rollback (6.1);
+- all checks before the first change (6.3);
+- no assumption that it is the only operation of the request;
+- no request state in attributes of `zcl_zsm_dpc_ext` that a later operation of the same `$batch` could read by mistake.
+
+This is a team rule.
+
+### 9.2 Use defer mode only with `CHANGESET_PROCESS`, and set no headers there
+
+Defer mode lets the provider collect the operations of a changeset and process them together in `CHANGESET_PROCESS` (6.2). SAP's documentation says that `CHANGESET_PROCESS` returns one result per operation, and that `SET_ETAG` and `SET_HEADERS` must not be called in it ([/IWBEP/IF_MGW_APPL_SRV_RUNTIME](https://help.sap.com/doc/saphelp_nw75/7.5.5/en-US/05/fb2651c294256ee10000000a445394/content.htm)). In the source read, `set_header( )` in defer mode stores nothing and marks the call as not allowed.
+
+Switch defer mode on in `CHANGESET_BEGIN` only when `CHANGESET_PROCESS` is redefined. A missing redefinition answers with "not implemented" (4.1).
+
+> ⚠️ **VERSION-DEPENDENT: defer mode.** Documented from SAP Gateway 2.0 SP 09 onwards (6.2). Check the documentation of your release.
+
+---
+
+## 10 Destinations and System Alias
+
+Rule 2.7 states the principle. This section adds what the DPC does with the destination; the cookbook file [`../DESTINATION/Destination.abap`](../DESTINATION/Destination.abap) is revised in a planned pass.
+
+### 10.1 Get the RFC destination from the framework's system-alias routing
+
+Pattern 2 of the cookbook asks the framework for the destination of the service's system alias. In the source read for these rules, `/IWBEP/CL_SB_GEN_DPC_RT_UTIL=>GET_RFC_DESTINATION` gets the destination finder from the data provider facade and returns `get_rfc_destination_via_rout( )`. An initial destination or `NONE` means that the backend is the local system, and the function module is called without `DESTINATION`.
+
+The other two patterns of the cookbook are anti-patterns:
+
+- Pattern 1 reads the Gateway configuration tables and names a service in code;
+- Pattern 3 maps `sy-sysid` to a destination name, against [ABAPGuide Rule 8.5](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#85-never-hard-code-credentials-hosts-or-destinations).
+
+> ⚠️ **VERSION-DEPENDENT: destination lookup.** Read in the source of one sandbox release.
+>
+> 📝 **Not a released API.** Verify availability and stability in your system.
+
+### 10.2 Authorize before a remote call; a trusted destination passes the identity, not the authorization
+
+A trusted RFC destination runs the call as the same user on the target system. The called function module must still check that user's authorization ([ABAPGuide Rule 8.10](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#810-check-business-authorizations-at-every-rfc-entry-point)). A destination with a technical user loses the caller's identity, so every business check happens before the call, in the calling system (7.1).
+
+A remote call that fails with `system_failure` or `communication_failure` is a technical error (5.1). The generated helper `/IWBEP/CL_SB_GEN_DPC_RT_UTIL=>RFC_EXCEPTION_HANDLING` makes the same split in the source read (`WHEN 1001.   " Communication failure`). The RFC error text stays in the log, not in the response (5.5).
+
+> ⚠️ **VERSION-DEPENDENT: generated RFC error handling.** Read in the source of one sandbox release.
+>
+> 📝 **Not a released API.** Verify availability and stability in your system.
+
+This is a team rule.
+
+---
+
+## 11 Performance
+
+Measure first, according to [ABAPGuide Rule 9.1](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#91-measure-before-you-optimise). SAP's troubleshooting overview names the performance trace `/IWFND/TRACES` for OData requests ([Which Tools Can Be Used for Troubleshooting?](https://help.sap.com/doc/saphelp_nw74/7.4.16/en-US/05/2ffe50645c741ae10000000a423f68/content.htm)).
+
+### 11.1 Push `$filter`, `$orderby`, `$top` and `$skip` into the database read; use `/IWBEP/CL_MGW_DATA_UTIL` only for small, bounded sets
+
+In the source read for these rules, `/IWBEP/CL_MGW_DATA_UTIL` filters, sorts and pages an internal table that is already in memory. `PAGING` loops over the table from `$skip` to `$top` (`LOOP AT ct_data ASSIGNING <fs_rec> FROM lv_from TO lv_to.`). A read that fetches everything and cuts in ABAP transfers every row from the database on every page.
+
+Pass the options to ABAP SQL instead ([ABAPGuide Rule 9.2](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#92-push-set-based-work-to-the-database)):
+
+- ranges from `get_filter_select_options( )` to `WHERE ... IN` (7.3);
+- `$orderby` to `ORDER BY` (7.3);
+- `get_top( )` and `get_skip( )` to `UP TO n ROWS` and `OFFSET`.
+
+One statement then applies the order of 4.3 by itself. Use the utility class only where the data source cannot do it, such as the result table of a BAPI, and only for a bounded set (11.2).
+
+> ⚠️ **VERSION-DEPENDENT: data utility.** Read in the source of one sandbox release.
+>
+> 📝 **Not a released API.** Verify availability and stability in your system.
+
+### 11.2 Bound every entity-set read, also when the client sends no `$top`
+
+`get_top( )` returns the `$top` of the request. In the source read it is initial when the client sends none (`rv_top = mr_request->*-paging-top.`), and `PAGING` then returns every line. Set a maximum page size per entity set and apply it when `$top` is missing or larger.
+
+> ⚠️ **VERSION-DEPENDENT: paging values.** Read in the source of `/IWBEP/CL_MGW_REQUEST` on one sandbox release.
+
+A consumer that really needs all rows pages through them; SAP's feature overview lists server-driven paging with `$skiptoken` from SP 04 ([OData in SAP Gateway - Feature Overview](https://help.sap.com/doc/saphelp_nw75/7.5.5/en-US/97/422751c639276ee10000000a445394/content.htm)).
+
+This is a team rule.
+
+### 11.3 Answer `$inlinecount` and `$count` with a count on the database
+
+`io_tech_request_context->has_inlinecount( )` and `has_count( )` tell whether the client asked for a count. Answer with `SELECT COUNT(*)` and the same `WHERE` condition as the page, never by reading all rows and counting them in ABAP. Fill `es_response_context-inlinecount` before paging (4.3).
+
+Count only when asked: a count on a large table costs a second statement.
+
+This is a team rule.
+
+### 11.4 Keep the cost of `$expand` in view: a navigation is read once per parent entity
+
+Unless the DPC resolves an expansion itself (4.6), the framework reads a navigation through its own methods, once for each entity of the parent result. An `$expand` on a page of 100 headers runs 100 item reads. Therefore:
+
+- a navigation read uses the key and an index, never a scan;
+- a list that is always expanded gets one set-based read in `GET_EXPANDED_ENTITYSET` (4.6);
+- an expansion over several levels is checked in the performance trace before it goes live.
+
+This is a team rule.
+
+---
+
+## 12 Testing
+
+### 12.1 Test the business logic with ABAP Unit in the classes behind the DPC
+
+The logic lives in `zcl_zsm_` classes behind interfaces (4.2), so ABAP Unit tests it without Gateway. The test rules are ABAPGuide section 10, in particular [ABAPGuide Rule 10.1](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#101-write-abap-unit-tests-for-every-new-class), [ABAPGuide Rule 10.6](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#106-replace-dependencies-with-test-doubles-through-interfaces-and-cl_abap_testdouble) and [ABAPGuide Rule 10.8](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#108-isolate-database-access-with-the-abap-sql-and-cds-test-double-frameworks-never-use-real-data): test doubles through interfaces, and no real data. An authorization check behind an interface is replaced by a double ([ABAPGuide Rule 8.17](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#817-put-authorization-checks-behind-an-interface-test-the-business-logic-with-a-double-and-the-check-with-the-abap-unit-authorization-test-environment)).
+
+This is a team rule.
+
+### 12.2 Keep the DPC thin, and test it end to end in the SAP Gateway Client
+
+A DPC method works with framework objects such as `io_tech_request_context` and `mo_context`. This guide does not unit-test it. That is a stated exception to [ABAPGuide Rule 10.1](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#101-write-abap-unit-tests-for-every-new-class) for `zcl_zsm_mpc_ext` and `zcl_zsm_dpc_ext`. It holds only as long as they stay thin; every class they call is unit-tested (12.1). It keeps it thin (4.2) and tests it through the service in the SAP Gateway Client `/IWFND/GW_CLIENT`. SAP's troubleshooting overview names the client for testing a service without a consumer, and the error logs `/IWFND/ERROR_LOG` (hub) and `/IWBEP/ERROR_LOG` (backend) ([Which Tools Can Be Used for Troubleshooting?](https://help.sap.com/doc/saphelp_nw74/7.4.16/en-US/05/2ffe50645c741ae10000000a423f68/content.htm)).
+
+Cover at least what ABAP Unit cannot reach:
+
+| Case | Expected result | Rule |
+|---|---|---|
+| Entity set with `$filter`, `$orderby`, `$top`, `$skip`, `$inlinecount` | correct page and count | 4.3, 11.1, 11.3 |
+| Entity set without `$top` | at most the maximum page size | 11.2 |
+| Missing key | HTTP 404 with a message of `zsm_msg` | 4.5, 5.1 |
+| User without authorization | error, no data | 7.1 |
+| Modifying request without CSRF token | HTTP 403 | 7.4 |
+| Changeset with a failing second operation | no change from the first operation | 6.1, 6.2 |
+| Unexpected error | safe message, no system exception text in the details | 5.5 |
+| Stream with a type outside the allow-list | HTTP 415 | 8.2 |
+
+Run these tests with test data the test brings, never with real business data ([ABAPGuide Rule 10.8](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#108-isolate-database-access-with-the-abap-sql-and-cds-test-double-frameworks-never-use-real-data)). This is a team rule.
+
+---
+
+## 13 Quality Gates and AI Assistance
+
+### 13.1 Release no service code that fails the syntax check, ABAP Unit or ATC
+
+[ABAPGuide Rule 13.1](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#131-release-nothing-that-fails-the-syntax-check-abap-unit-or-atc-with-the-team-check-variant) and [ABAPGuide Rule 13.2](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#132-fix-every-atc-finding-or-exempt-it-with-a-written-reason) apply to `MPC_EXT`, `DPC_EXT` and the classes behind them. In addition, a Gateway change leaves the development system only after:
+
+- the SEGW project generates without errors;
+- `$metadata` loads in the SAP Gateway Client after a model change;
+- the end-to-end cases of 12.2 that the change touches pass.
+
+This is a team rule.
+
+### 13.2 Claim a test or an activation only after it ran, and record it without system data
+
+"Activated" and "tested" are claims about one run on one system ([ABAPGuide Rule 13.5](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#135-claim-a-check-in-the-guides-only-after-it-ran-and-record-it), [ABAPGuide Rule 15.7](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#157-treat-a-tools-success-message-as-a-claim-read-back-the-result), as in [CDSGuide Rule 14.2](https://github.com/serhatmercan/CDSGuide/blob/master/docs/CDS-Development-Rules.md#142-claim-activation-only-after-it-ran-and-record-it-per-generation-and-system)). Record the result without system IDs, clients, users, hosts or service URLs of real systems. A finding from SAP source in this document names the class and method and says that it was read on one sandbox release (0.1).
+
+This is a team rule.
+
+### 13.3 Let an assistant work only in a sandbox, and review generated Gateway code against this checklist
+
+An assistant connected to a system works under [ABAPGuide Rule 15.6](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#156-connect-an-assistant-only-to-your-own-sandbox-and-restrict-what-it-may-write): only your own development or sandbox systems, local test objects with placeholder names, no transport requests. The assistant deletes its test objects when the task is done and lists them.
+
+Generated Gateway code looks plausible even where it is wrong. Review it for these failures before accepting it:
+
+| Check | Rule |
+|---|---|
+| No change to the generated base classes | 3.1 |
+| No `COMMIT WORK`, `ROLLBACK WORK` or local `BAPI_TRANSACTION_COMMIT` in CRUD methods | 6.1, 6.3 |
+| Business authorization marked; no invented authorization object | 7.1, [ABAPGuide Rule 8.2](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#82-in-guide-examples-mark-where-the-check-belongs-never-invent-an-authorization-object) |
+| Identity from `sy-uname` only | 7.2 |
+| No query option or Slug pasted into SQL text or headers | 7.3, 8.1, 8.3 |
+| Changing function imports use `POST` | 3.4, 7.4 |
+| Message container filled; business vs technical exception; explicit status | 5.1, 5.2 |
+| No system exception as `previous` | 5.5 |
+| Paging and filtering on the database; bounded reads | 11.1, 11.2 |
+| No OData V4 syntax or RAP terms | 1.3 |
+| No invented framework method; source-based facts labelled `VERSION-DEPENDENT` | 1.4 |
+
+These are team rules, the Gateway counterpart of [ABAPGuide Rule 15.2](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#152-review-generated-abap-against-this-checklist-before-accepting-it).
