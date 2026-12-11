@@ -1,6 +1,8 @@
 *&---------------------------------------------------------------------
 *& ZCL_SM_MPC_UTIL - reusable MPC_EXT annotation helper
 *&---------------------------------------------------------------------
+*& REFERENCE COOKBOOK - READ BEFORE COPYING
+*&
 *& Wraps the repetitive /IWBEP MED annotation calls used from an MPC_EXT
 *& DEFINE method: labels, semantics, display formats, filter restrictions,
 *& value help, media, tree-table annotations.

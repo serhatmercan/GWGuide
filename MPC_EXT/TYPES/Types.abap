@@ -1,6 +1,8 @@
 *&---------------------------------------------------------------------
-*& Deep-entity type definitions - TYPE FRAGMENT
+*& Deep-entity type definitions - TYPE-DEFINITION FRAGMENT
 *&---------------------------------------------------------------------
+*& REFERENCE COOKBOOK - READ BEFORE COPYING
+*&
 *& This file is a TYPE-DEFINITION FRAGMENT, not a class. Paste these
 *& TYPES into the PUBLIC SECTION of your generated MPC_EXT class, where
 *& ts_header / ts_item / ts_object / ts_detail already exist as the

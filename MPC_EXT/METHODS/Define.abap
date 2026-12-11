@@ -107,9 +107,8 @@
     " Value help (vocabulary annotation)
     "
     " The annotation target is <Namespace>.<EntityType>/<Property>, where
-    " the namespace is the service's model namespace.
-    " NEEDS OFFICIAL VERIFICATION: the exact namespace prefix depends on
-    " your service and development namespace - check $metadata.
+    " the namespace is the service's model namespace. Take the namespace
+    " from the Schema element of your service's $metadata.
     " =================================================================
     DATA(lo_va_target)  = vocab_anno_model->create_annotations_target( 'ZSM_ODATA_TEST_SRV.Header/Key' ).
     DATA(lo_va)         = lo_va_target->create_annotation( iv_term = 'com.sap.vocabularies.Common.v1.ValueList' ).
@@ -210,7 +209,8 @@
     " =================================================================
     DATA(lo_prop_label) = model->get_entity_type( 'Header' )->get_property( 'Key' ).
 
-    " Translatable - text symbol 001 of this class (see TextElements.png).
+    " Translatable - text symbol 001 of this class: maintain it in the
+    " class's text elements (ID 001, the label text) and translate it there.
     lo_prop_label->set_label_from_text_element( iv_text_element_symbol = '001'
                                                 io_object_ref          = me ).
 
