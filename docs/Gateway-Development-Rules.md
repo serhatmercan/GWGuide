@@ -173,11 +173,11 @@ This is a team rule.
 
 A DPC that calls another system determines the RFC destination from the service's system alias. It never uses a constant, and never maps `sy-sysid` to a destination name. This is [ABAPGuide Rule 8.5](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#85-never-hard-code-credentials-hosts-or-destinations) applied to Gateway.
 
-The cookbook file [`../DESTINATION/Destination.abap`](../DESTINATION/Destination.abap) shows three patterns:
+The cookbook file [`../DESTINATION/Destination.abap`](../DESTINATION/Destination.abap) shows three examples:
 
-- Pattern 1 reads the Gateway configuration tables directly and names a service in code. It is an anti-pattern outside diagnostics. The tables are not a released API.
-- Pattern 3 derives the destination from `sy-sysid`. It is an anti-pattern under ABAPGuide Rule 8.5.
-- Use Pattern 2.
+- Example 1 reads the Gateway configuration tables directly and names a service in code. It is an anti-pattern outside diagnostics. The tables are not a released API.
+- Example 3 derives the destination from `sy-sysid`. It is an anti-pattern under ABAPGuide Rule 8.5.
+- Use Example 2.
 
 Section 10 covers what the DPC does with the destination.
 
@@ -701,12 +701,12 @@ Rule 2.7 states the principle. This section adds what the DPC does with the dest
 
 ### 10.1 Get the RFC destination from the framework's system-alias routing
 
-Pattern 2 of the cookbook asks the framework for the destination of the service's system alias. In the source read for these rules, `/IWBEP/CL_SB_GEN_DPC_RT_UTIL=>GET_RFC_DESTINATION` gets the destination finder from the data provider facade and returns `get_rfc_destination_via_rout( )`. An initial destination or `NONE` means that the backend is the local system, and the function module is called without `DESTINATION`.
+Example 2 of the cookbook asks the framework for the destination of the service's system alias. In the source read for these rules, `/IWBEP/CL_SB_GEN_DPC_RT_UTIL=>GET_RFC_DESTINATION` gets the destination finder from the data provider facade and returns `get_rfc_destination_via_rout( )`. An initial destination or `NONE` means that the backend is the local system, and the function module is called without `DESTINATION`.
 
-The other two patterns of the cookbook are anti-patterns:
+The other two examples of the cookbook are anti-patterns:
 
-- Pattern 1 reads the Gateway configuration tables and names a service in code;
-- Pattern 3 maps `sy-sysid` to a destination name, against [ABAPGuide Rule 8.5](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#85-never-hard-code-credentials-hosts-or-destinations).
+- Example 1 reads the Gateway configuration tables and names a service in code;
+- Example 3 maps `sy-sysid` to a destination name, against [ABAPGuide Rule 8.5](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#85-never-hard-code-credentials-hosts-or-destinations).
 
 > ⚠️ **VERSION-DEPENDENT: destination lookup.** Read in the source of one sandbox release.
 >
