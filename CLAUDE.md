@@ -85,9 +85,11 @@ cite rules by number.
   object. Identity is `sy-uname`, never a header; URI keys, Slug and MIME
   type are untrusted. Model flags are metadata, not security; a
   state-changing function import is `POST`.
-- CRUD methods issue no `COMMIT WORK` by default. A commit appears only for
-  a standalone request, after the `E` / `A` / `X` check, under the
-  standalone banner. Changesets use the `CHANGESET_*` lifecycle methods.
+- CRUD methods never issue `COMMIT WORK`, `ROLLBACK WORK` or a local
+  `BAPI_TRANSACTION_COMMIT`; the framework commits every request (GW Rules
+  6.1, 6.3). The standalone banner marks only a remote
+  `BAPI_TRANSACTION_COMMIT DESTINATION`, after the `E` / `A` / `X` check
+  (GW Rule 6.4). Changesets use the `CHANGESET_*` lifecycle methods.
 - Fill the message container before raising; `..._BUSI_EXCEPTION` for
   business, `..._TECH_EXCEPTION` for technical faults. No empty `CATCH`,
   no raw exception text in a response.
