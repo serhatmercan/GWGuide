@@ -99,6 +99,8 @@ IF lv_destination IS INITIAL OR lv_destination = 'NONE'.
       lv_subrc = sy-subrc.
 
     CATCH cx_root INTO DATA(lx_root).
+      " The text is kept for the log below, never for the response
+      " (GW Rule 5.5).
       lv_subrc   = 1001.
       lv_exc_msg = lx_root->get_text( ).
   ENDTRY.
@@ -127,9 +129,13 @@ ENDIF.
 IF lv_subrc <> 0.
   DATA(lo_message_container) = mo_context->get_message_container( ).
 
-  lo_message_container->add_message_text_only(
-      iv_msg_type = 'E'
-      iv_msg_text = 'The backend system could not be reached. Please contact support.' ).
+  " <-- WRITE lv_exc_msg TO THE APPLICATION LOG HERE.
+  "     GW Rule 5.5, ABAPGuide Rule 8.8; ABAPGuide
+  "     18-Debugging/README.md, "Application Log (BAL)".
+  " zsm_msg 009: The backend system could not be reached. Please contact support.
+  lo_message_container->add_message( iv_msg_type   = 'E'
+                                     iv_msg_id     = 'ZSM_MSG'
+                                     iv_msg_number = '009' ).
 
   RAISE EXCEPTION NEW /iwbep/cx_mgw_tech_exception(
                           message_container = lo_message_container ).
@@ -164,9 +170,11 @@ IF lv_dest = 'NONE'.
   " somewhere it does not belong.
   DATA(lo_msg) = mo_context->get_message_container( ).
 
-  lo_msg->add_message_text_only(
-      iv_msg_type = 'E'
-      iv_msg_text = |No RFC destination is configured for system { sy-sysid }| ).
+  " zsm_msg 011: No RFC destination is configured for system &1
+  lo_msg->add_message( iv_msg_type   = 'E'
+                       iv_msg_id     = 'ZSM_MSG'
+                       iv_msg_number = '011'
+                       iv_msg_v1     = CONV #( sy-sysid ) ).
 
   RAISE EXCEPTION NEW /iwbep/cx_mgw_tech_exception( message_container = lo_msg ).
 ENDIF.
