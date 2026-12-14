@@ -13,7 +13,8 @@
   [`CLASSIC-GATEWAY-VS-MODERN-SERVICE-MODEL.md`](CLASSIC-GATEWAY-VS-MODERN-SERVICE-MODEL.md).
 - **Lifecycle:** `CLASSIC BUT STILL RELEVANT`. SEGW and OData V2 are documented as they run in
   production; no deprecation claim.
-- **Activation:** of the 31 code bodies in the 20 `.abap` files, 22 are activated and 9 are
+- **Activation:** a code body is one `Activation :` result: a method body, an example, or
+  a set of fragments checked together. Of the 31 code bodies in the 20 `.abap` files, 22 are activated and 9 are
   syntax-checked only, because they read placeholder DDIC objects or classes that were not
   created; none is left unchecked. Each file records its result in an `Activation :` header
   line.
@@ -114,6 +115,7 @@ BATCH/
   Changeset.abap             CHANGESET_BEGIN / _PROCESS / _END, defer mode
   README.md                  $batch multipart requests and changesets
 CLASSIC-GATEWAY-VS-MODERN-SERVICE-MODEL.md
+CLAUDE.md                    instructions for AI assistants working here
 context7.json                Context7 configuration and rules
 DATA_MODEL/
   README.md                  SEGW data model: entity types, complex types,
@@ -140,6 +142,7 @@ DPC_EXT/
     GetStream.abap           GET_STREAM - media download
     RuntimeGetEntitySet.abap generic runtime GET_ENTITYSET
     UpdateEntity.abap        UPDATE_ENTITY + local/remote LUW
+LICENSE
 MPC_EXT/
   METHODS/
     Define.abap              DEFINE annotation examples
@@ -157,7 +160,6 @@ TROUBLESHOOTING/
 tools/
   build_compact_rules.py     builds and checks ai/AGENTS.md
   release_notes.py           release notes grouped by folder
-LICENSE
 ```
 
 ## Learning Path
@@ -235,8 +237,10 @@ Full reference with literal forms, escaping and encoding: [`ODATA/README.md`](OD
 > ⚠️ **VERSION-DEPENDENT: cache transactions.** `/IWFND/CACHE_CLEANUP` and
 > `/IWBEP/CACHE_CLEANUP` exist in the sandbox release used for this guide, but no SAP Help page
 > found for it names them. The documented way is the IMG activity or *Goto > Cleanup of Model
-> Cache* in `/IWFND/MAINT_SERVICE`; see [Administration](ADMINISTRATION/README.md#clean-up-the-metadata-cache).
-> [Troubleshooting](TROUBLESHOOTING/README.md) explains the error logs, traces and dumps.
+> Cache* in `/IWFND/MAINT_SERVICE`; see
+> [`ADMINISTRATION/README.md`](ADMINISTRATION/README.md#clean-up-the-metadata-cache).
+> [`TROUBLESHOOTING/README.md`](TROUBLESHOOTING/README.md) explains the error logs, traces and
+> dumps.
 
 ## Transaction Handling (SAP LUW)
 
@@ -271,7 +275,7 @@ A changeset is an **atomic LUW** spanning several operations.
 
 4. **The framework commits a changeset after `CHANGESET_END`, or rolls it back if an operation
    failed.** A `COMMIT WORK` or `ROLLBACK WORK` inside a CRUD method during changeset processing
-   ends batch processing with a short dump (GW Rules 6.1, 6.2).
+   with several operations ends batch processing with a short dump (GW Rules 6.1, 6.2).
 5. **A premature commit destroys changeset atomicity.** Once operation 1 has committed, a
    failure in operation 3 can no longer undo it. That holds for a remote commit too, so a remote
    commit is never issued inside a changeset with several operations (GW Rule 6.4).
@@ -330,9 +334,10 @@ Treat every such marker as required work, not as an optional extra.
 ## For AI Assistants
 
 1. **Copy the rules into your project.** Put [`ai/AGENTS.md`](ai/AGENTS.md), one line per
-   Gateway rule, at the root of your ABAP project. Claude Code, GitHub Copilot and Cursor can
-   read a file of that name. Claude Code reads AGENTS.md only when the folder and the folders
-   above it have no CLAUDE.md; with a CLAUDE.md, import the file there (`@path/to/AGENTS.md`).
+   Gateway rule, at the root of your ABAP project. Several AI coding tools read a file of that
+   name; whether yours does, and how it combines AGENTS.md with its own instruction file, is
+   described in your tool's documentation. If it does not read AGENTS.md, import or reference
+   the file from the instruction file it does read.
 2. **Add ABAPGuide's rules for all ABAP code.** `MPC_EXT` and `DPC_EXT` methods, helper classes
    and called function modules follow ABAPGuide's rules (GW Rule 0.2). Import ABAPGuide's
    compact file next to this one:
@@ -358,6 +363,8 @@ Only APIs actually used in this repository:
 | API | Used for |
 |---|---|
 | `/IWBEP/IF_MGW_APPL_SRV_RUNTIME` | DPC_EXT runtime methods — CRUDQ, deep entities, expands, streams, function imports |
+| `/IWBEP/IF_MGW_APPL_TYPES` | Changeset request and response types (`ty_s_changeset_request`, `ty_s_changeset_response`) |
+| `/IWBEP/CL_MGW_REQUEST` | Request details and headers — *diagnostics only* |
 | `/IWBEP/IF_MGW_ODATA_MODEL`, `…_ENTITY_TYP`, `…_ENTITY_SET`, `…_PROPERTY`, `…_ANNOTATION` | MPC_EXT model access |
 | `/IWBEP/IF_MGW_ODATA_ANNOTATABL` | `sap:` MED annotations |
 | `/IWBEP/IF_MGW_VOCAN_MODEL` and the `…_VOCAN_*` family | Vocabulary annotations (`ValueList`) |
@@ -368,9 +375,10 @@ Only APIs actually used in this repository:
 | `/IWBEP/IF_SB_DPC_COMM_SERVICES` | `rfc_save_log( )`, `commit_work( )` |
 | `/IWBEP/IF_SB_GENDPC_SHLP_DATA` | `get_search_help_values( )` — DDIC search helps |
 | `/IWBEP/IF_MGW_CONV_SRV_RUNTIME`, `/IWBEP/IF_MGW_DP_FACADE`, `/IWBEP/CL_SB_GEN_DPC_RT_UTIL` | RFC destination resolution |
-| `/IWFND/C_MGDEAM`, `/IWFND/I_MED_SRH`, `/IWFND/C_DFSYAL` | Gateway configuration tables — *diagnostic reading only* |
+| `/IWFND/C_MGDEAM`, `/IWFND/I_MED_SRH`, `/IWFND/C_DFSYAL` | Gateway configuration tables — *commented counter-example only* |
 
-> 📝 **Not a released API.** The `/IWFND/` configuration tables above are framework-internal.
+> 📝 **Not a released API.** The `/IWFND/` configuration tables, `/IWBEP/CL_MGW_DATA_UTIL`,
+> `/IWBEP/CL_SB_GEN_DPC_RT_UTIL` and `/IWBEP/CL_MGW_REQUEST` above are not released APIs.
 > Verify availability and stability in your system.
 
 Signatures vary across `SAP_GWFND` releases. Release-dependent signatures and behaviour are
