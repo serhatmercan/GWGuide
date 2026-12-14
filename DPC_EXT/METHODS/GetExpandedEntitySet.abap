@@ -6,7 +6,7 @@
 *& This file contains INDEPENDENT reference method bodies.
 *& They are NOT meant to be pasted together into one DPC_EXT class:
 *&   - each METHOD block is a separate, self-contained example
-*&   - identifiers such as zcl_zsm_*_mpc_ext, zsm_*, ZSM_GET_DATA are
+*&   - identifiers such as zcl_zsm_mpc_ext, zsm_*, ZSM_GET_DATA are
 *&     placeholders - replace them with the types your SEGW project
 *&     generated
 *&   - helper objects (mo_context, lo_dp_facade, ...) come from the
@@ -38,7 +38,7 @@
   " report the navigation properties that were resolved here.
   METHOD /iwbep/if_mgw_appl_srv_runtime~get_expanded_entityset.
 
-    DATA lt_deep    TYPE STANDARD TABLE OF zcl_zsm_001_mpc_ext=>ts_deep WITH DEFAULT KEY.
+    DATA lt_deep    TYPE STANDARD TABLE OF zcl_zsm_mpc_ext=>ts_deep WITH DEFAULT KEY.
     DATA ls_header  TYPE zsm_s_header.
     DATA lt_items   TYPE zsm_tt_item.
     DATA lt_objects TYPE zsm_tt_object.
@@ -163,9 +163,9 @@
     CASE io_tech_request_context->get_entity_type_name( ).
       WHEN 'Header'.
 
-        DATA lt_details         TYPE STANDARD TABLE OF zcl_zsm_gw_001_mpc_ext=>ts_detail    WITH DEFAULT KEY.
-        DATA lt_multi_item_deep TYPE STANDARD TABLE OF zcl_zsm_gw_001_mpc_ext=>ts_multi_item_deep WITH DEFAULT KEY.
-        DATA lt_multi_deep      TYPE STANDARD TABLE OF zcl_zsm_gw_001_mpc_ext=>ts_multi_deep      WITH DEFAULT KEY.
+        DATA lt_details         TYPE STANDARD TABLE OF zcl_zsm_mpc_ext=>ts_detail    WITH DEFAULT KEY.
+        DATA lt_multi_item_deep TYPE STANDARD TABLE OF zcl_zsm_mpc_ext=>ts_multi_item_deep WITH DEFAULT KEY.
+        DATA lt_multi_deep      TYPE STANDARD TABLE OF zcl_zsm_mpc_ext=>ts_multi_deep      WITH DEFAULT KEY.
 
         " Sample data only - each row carries its own components.
         lt_details = VALUE #( ( id = '01' key = '001' type = 'ABC' message = 'Test I'   )

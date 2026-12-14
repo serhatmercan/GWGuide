@@ -186,7 +186,7 @@
     TRY.
         DATA(ls_result) = VALUE zcl_zsm_mpc_ext=>ts_material_check(
                                     material = ls_parameters-material
-                                    exists   = NEW zsm_cl_material( )->check_exists(
+                                    exists   = NEW zcl_zsm_material_checker( )->check_exists(
                                                        iv_material = ls_parameters-material ) ).
 
       CATCH cx_root INTO DATA(lx_root).

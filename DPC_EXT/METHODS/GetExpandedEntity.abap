@@ -5,7 +5,7 @@
 *&
 *& Independent reference method body. Not intended to be pasted together
 *& with the other files into one DPC_EXT class. Types such as
-*& zcl_zsm_001_mpc_ext=>ts_deep and FM ZSM_GET_DATA are placeholders.
+*& zcl_zsm_mpc_ext=>ts_deep and FM ZSM_GET_DATA are placeholders.
 *&
 *& Routing reminder:
 *&   GET .../DeepSet('1')?$expand=Items -> GET_EXPANDED_ENTITY    (ER_ENTITY)
@@ -28,7 +28,7 @@
 
   METHOD /iwbep/if_mgw_appl_srv_runtime~get_expanded_entity.
 
-    DATA ls_deep    TYPE zcl_zsm_001_mpc_ext=>ts_deep.
+    DATA ls_deep    TYPE zcl_zsm_mpc_ext=>ts_deep.
     DATA ls_header  TYPE zsm_s_header.
     DATA lt_items   TYPE zsm_tt_item.
     DATA lt_objects TYPE zsm_tt_object.
@@ -45,7 +45,7 @@
         "    The generated type carries the real domain of the key - never
         "    a hand-typed CHAR1, which silently truncates.
         " ---------------------------------------------------------------
-        DATA ls_keys TYPE zcl_zsm_001_mpc_ext=>ts_header.
+        DATA ls_keys TYPE zcl_zsm_mpc_ext=>ts_header.
 
         io_tech_request_context->get_converted_keys( IMPORTING es_key_values = ls_keys ).
 

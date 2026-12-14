@@ -54,7 +54,7 @@
 
     " Keys arrive separately from the payload and carry the conversion exit
     " already applied when read through get_converted_keys( ).
-    DATA ls_keys TYPE zcl_zsm_tst_mpc=>ts_keys.
+    DATA ls_keys TYPE zcl_zsm_mpc=>ts_keys.
     io_tech_request_context->get_converted_keys( IMPORTING es_key_values = ls_keys ).
 
     " <-- perform the actual update here, then check E / A / X as in
@@ -83,8 +83,8 @@
 
     CONSTANTS lc_rfc_name TYPE tfdir-funcname VALUE 'ZSM_FM_001'.
 
-    DATA ls_data     TYPE zcl_zsm_tst_mpc=>ts_main.
-    DATA ls_keys     TYPE zcl_zsm_tst_mpc=>ts_keys.
+    DATA ls_data     TYPE zcl_zsm_mpc=>ts_main.
+    DATA ls_keys     TYPE zcl_zsm_mpc=>ts_keys.
     DATA lt_return   TYPE bapiret2_t.
     DATA lv_exc_msg  TYPE string.
     DATA lv_subrc    TYPE sy-subrc.

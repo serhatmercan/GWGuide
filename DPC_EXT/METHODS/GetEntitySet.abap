@@ -9,8 +9,9 @@
 *&   - several are deliberately named xxxset_get_entityset, because each
 *&     is an alternative implementation of the SAME generated method
 *&   - pick ONE approach per entity set
-*&   - identifiers (zcl_zsm_*, zsm_cl_util, range_t_matnr, ...) are
-*&     placeholders for the artefacts your SEGW project generated
+*&   - identifiers (zcl_zsm_*, zcl_zsm_property_mapper, range_t_matnr,
+*&     ...) are placeholders for the artefacts your SEGW project
+*&     generated
 *&   - helper objects (mo_context, lo_dp_facade) come from the generated
 *&     DPC class
 *&
@@ -202,7 +203,7 @@
 
     CONSTANTS lc_rfc_name TYPE tfdir-funcname VALUE 'ZSM_F_TEST'.
 
-    DATA lt_details  TYPE zcl_zsm_tst_mpc_ext=>tt_user_detail.
+    DATA lt_details  TYPE zcl_zsm_mpc_ext=>tt_user_detail.
     DATA lt_return   TYPE bapiret2_t.
     DATA lv_exc_msg  TYPE string.
     DATA lv_subrc    TYPE sy-subrc.
