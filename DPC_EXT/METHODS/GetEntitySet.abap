@@ -46,11 +46,11 @@
 *& authorization object is invented in this repository.
 *&
 *& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14
-*&   Examples 1, 5  activated, carrier zcl_zsm_dpc_set_enrich
-*&   Example 2      activated, carrier zcl_zsm_dpc_set_query
-*&   Example 3      activated after a fix, carrier zcl_zsm_dpc_set_rfc
-*&   Example 4      activated, carrier zcl_zsm_dpc_set_orderby
-*&   Example 6      activated, carrier zcl_zsm_dpc_set_paging
+*&   Example 1  activated, carrier zcl_zsm_dpc_set_enrich
+*&   Examples 2, 5  activated, carrier zcl_zsm_dpc_7b_a
+*&   Example 3  activated, carrier zcl_zsm_dpc_7b_b
+*&   Example 4  activated, carrier zcl_zsm_dpc_7b_c
+*&   Example 6  activated, carrier zcl_zsm_dpc_7b_d
 *&---------------------------------------------------------------------
 
 
@@ -116,8 +116,17 @@
     LOOP AT request_filter->get_filter_select_options( ) ASSIGNING FIELD-SYMBOL(<select_option>).
       CASE <select_option>-property.
         WHEN 'Material'.
-          request_filter->convert_select_option( EXPORTING is_select_option = <select_option>
-                                                 IMPORTING et_select_option = material_range ).
+          request_filter->convert_select_option(
+            EXPORTING is_select_option             = <select_option>
+            IMPORTING et_select_option             = material_range
+                      ev_no_matching_values_found  = DATA(no_matching_values) ).
+
+          " A filter value without a match converts to an EMPTY range, and
+          " an empty range selects EVERY row. Answer with an empty result
+          " instead (GW Rule 7.3).
+          IF no_matching_values = abap_true.
+            RETURN.
+          ENDIF.
       ENDCASE.
     ENDLOOP.
 
@@ -130,11 +139,13 @@
     "    An EMPTY range is a no-op in Open SQL - "matnr IN @material_range"
     "    matches EVERY row when no Material filter was sent. That is the
     "    most common cause of an accidental full-table read in a Gateway
-    "    service. Guard against it with sap:required-in-filter in MPC_EXT,
-    "    or with the sample cap below.
+    "    service. sap:required-in-filter in MPC_EXT only tells the consumer
+    "    in $metadata that the filter is expected; the DPC itself must bound
+    "    the read (GW Rule 11.2) - here with the sample cap below.
     "
     "    Select the entity fields explicitly instead of SELECT *.
     " ---------------------------------------------------------------
+    " <-- BUSINESS AUTHORIZATION CHECK BELONGS HERE.
     SELECT matnr, mtart, matkl, meins
       FROM mara
       WHERE matnr IN @material_range
@@ -171,6 +182,9 @@
     " ---------------------------------------------------------------
     " 3) FILTER - apply any remaining $filter properties in memory.
     "    (Material was already handled by the database above.)
+    "    VERSION-DEPENDENT: data utility.
+    "    NOT A RELEASED API - verify in your system.
+    "    /IWBEP/CL_MGW_DATA_UTIL (GW Rule 11.1).
     " ---------------------------------------------------------------
     /iwbep/cl_mgw_data_util=>filtering( EXPORTING it_select_options = it_filter_select_options
                                         CHANGING  ct_data           = et_entityset ).
@@ -227,8 +241,16 @@
     LOOP AT request_filter->get_filter_select_options( ) ASSIGNING FIELD-SYMBOL(<select_option>).
       CASE <select_option>-property.
         WHEN 'UserName'.
-          request_filter->convert_select_option( EXPORTING is_select_option = <select_option>
-                                                 IMPORTING et_select_option = user_range ).
+          request_filter->convert_select_option(
+            EXPORTING is_select_option             = <select_option>
+            IMPORTING et_select_option             = user_range
+                      ev_no_matching_values_found  = DATA(no_matching_values) ).
+
+          " No match -> empty range -> every row. Return nothing instead
+          " (GW Rule 7.3).
+          IF no_matching_values = abap_true.
+            RETURN.
+          ENDIF.
       ENDCASE.
     ENDLOOP.
 
@@ -240,9 +262,13 @@
     " 3) Resolve the destination configured for this service in
     "    /IWFND/MAINT_SERVICE. Initial or 'NONE' means embedded deployment
     "    (hub = backend), so call locally.
+    "    VERSION-DEPENDENT: destination lookup.
+    "    NOT A RELEASED API - verify in your system.
+    "    /IWBEP/CL_SB_GEN_DPC_RT_UTIL (GW Rule 10.1).
     DATA(data_provider_facade) = /iwbep/if_mgw_conv_srv_runtime~get_dp_facade( ).
     DATA(rfc_destination)      = /iwbep/cl_sb_gen_dpc_rt_util=>get_rfc_destination( io_dp_facade = data_provider_facade ).
 
+    " <-- BUSINESS AUTHORIZATION CHECK BELONGS HERE.
     IF rfc_destination IS INITIAL OR rfc_destination = 'NONE'.
       TRY.
           CALL FUNCTION function_module
@@ -304,6 +330,8 @@
     et_entityset = CORRESPONDING #( user_details ).
 
     " 6) Filter / count / sort / page - same order as example 2.
+    "    VERSION-DEPENDENT: data utility.
+    "    NOT A RELEASED API - verify in your system.
     /iwbep/cl_mgw_data_util=>filtering( EXPORTING it_select_options = it_filter_select_options
                                         CHANGING  ct_data           = et_entityset ).
 
@@ -344,10 +372,10 @@
     " Explicit, auditable mapping: OData property -> ABAP component.
     " Anything not listed here is not sortable, by design.
     DATA(sort_map) = VALUE sort_mappings(
-        ( property = 'OrderNo'     field = 'ORDER_NO' )
-        ( property = 'Material'    field = 'MATNR'    )
-        ( property = 'CreatedOn'   field = 'ERDAT'    )
-        ( property = 'CompanyCode' field = 'BUKRS'    ) ).
+        ( property = 'OrderNumber' field = 'ORDER_NUMBER' )
+        ( property = 'Material'    field = 'MATNR'        )
+        ( property = 'CreatedOn'   field = 'ERDAT'        )
+        ( property = 'CompanyCode' field = 'BUKRS'        ) ).
 
     DATA sort_order TYPE abap_sortorder_tab.
 
@@ -389,6 +417,8 @@
 *& through an OData entity set makes them reachable by anyone who can
 *& reach the service. The search help does not carry your application's
 *& HR authorization concept. Enforce it here, or do not expose this set.
+*& The set also refuses a request without a PersonnelNumber filter and
+*& caps the result (GW Rule 7.5).
 *&---------------------------------------------------------------------
   METHOD personnelvhset_get_entityset.
 
@@ -411,8 +441,15 @@
     LOOP AT request_filter->get_filter_select_options( ) ASSIGNING FIELD-SYMBOL(<select_option>).
       CASE <select_option>-property.
         WHEN 'PersonnelNumber'.
-          request_filter->convert_select_option( EXPORTING is_select_option = <select_option>
-                                                 IMPORTING et_select_option = personnel_number_range ).
+          request_filter->convert_select_option(
+            EXPORTING is_select_option             = <select_option>
+            IMPORTING et_select_option             = personnel_number_range
+                      ev_no_matching_values_found  = DATA(no_matching_values) ).
+
+          " No match -> empty range -> every row (GW Rule 7.3).
+          IF no_matching_values = abap_true.
+            RETURN.
+          ENDIF.
 
           LOOP AT personnel_number_range ASSIGNING FIELD-SYMBOL(<range_line>).
             APPEND VALUE #( sign      = <range_line>-sign
@@ -425,12 +462,29 @@
       ENDCASE.
     ENDLOOP.
 
-    " 2) Honour $top where the caller supplied one, never exceeding the cap.
+    " 2) A value help over personal data needs a filter (GW Rule 7.5).
+    "    Without one the search help would list the whole dataset.
+    DATA(messages) = mo_context->get_message_container( ).
+
+    IF selection_options IS INITIAL.
+      " zsm_msg 018: A filter on &1 is required
+      messages->add_message( iv_msg_type   = 'E'
+                             iv_msg_id     = 'ZSM_MSG'
+                             iv_msg_number = '018'
+                             iv_msg_v1     = 'PersonnelNumber' ).
+
+      RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
+                              message_container = messages
+                              http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
+    ENDIF.
+
+    " 3) Honour $top where the caller supplied one, never exceeding the cap.
     DATA(hit_limit) = COND i( WHEN io_tech_request_context->get_top( ) BETWEEN 1 AND max_hits
                               THEN io_tech_request_context->get_top( )
                               ELSE max_hits ).
 
-    " 3) Run the search help.
+    " 4) <-- BUSINESS AUTHORIZATION CHECK BELONGS HERE.
+    "    Then run the search help.
     me->/iwbep/if_sb_gendpc_shlp_data~get_search_help_values(
       EXPORTING it_selopt      = selection_options
                 iv_maxrows     = hit_limit
@@ -439,9 +493,8 @@
       IMPORTING es_message     = search_help_message
                 et_return_list = search_help_results ).
 
-    " 4) A failed search help must not look like an empty result.
+    " 5) A failed search help must not look like an empty result.
     IF search_help_message-type CA 'EAX'.
-      DATA(messages) = mo_context->get_message_container( ).
       messages->add_messages_from_bapi(
           it_bapi_messages          = VALUE bapiret2_t( ( search_help_message ) )
           iv_add_to_response_header = abap_true ).
@@ -451,7 +504,7 @@
                               http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
     ENDIF.
 
-    " 5) Map the result list into entities.
+    " 6) Map the result list into entities.
     "
     "    VERSION-DEPENDENT: TT_RESULT_LIST layout. It is a FLAT list - one
     "    row per FIELD per RECORD - and the component that identifies the
@@ -469,6 +522,10 @@
       ENDCASE.
     ENDLOOP.
 
+    " 7) The count is the number of rows RETURNED, capped at max_hits -
+    "    not a count on the database (GW Rule 11.3). A search help offers
+    "    no separate count; tell the consumer that the count is capped, or
+    "    do not offer $inlinecount on this set.
     IF io_tech_request_context->has_inlinecount( ) = abap_true.
       es_response_context-inlinecount = lines( et_entityset ).
     ENDIF.
@@ -482,26 +539,34 @@
 *& Shown to make explicit what /IWBEP/CL_MGW_DATA_UTIL=>PAGING( ) does
 *& internally. Prefer the utility (example 2) in real code.
 *&
-*& The two classic bugs, both fixed here:
-*&   - no $top sent  -> top = 0 -> "TO 0" returns NOTHING
+*& The classic bugs, all fixed here:
+*&   - no $top sent  -> top = 0 -> "TO 0" returns NOTHING; the fix is
+*&     the maximum page size, not "everything" (GW Rule 11.2)
+*&   - $top above the maximum -> cut to the maximum page size
 *&   - no $skip sent -> skip = 0 -> "FROM 0" is not a valid start row
 *&     (LOOP AT ... FROM/TO are 1-based row numbers)
 *&---------------------------------------------------------------------
   METHOD xxxset_get_entityset.
 
+    " Maximum page size of this entity set (GW Rule 11.2).
+    CONSTANTS max_page_size TYPE i VALUE 100.
+
     DATA all_entities TYPE STANDARD TABLE OF zcl_zsm_mpc=>ts_xxx WITH DEFAULT KEY.
 
     " ... read, filter, count and sort all_entities first ...
 
-    DATA(page_size)    = io_tech_request_context->get_top( ).
     DATA(rows_to_skip) = io_tech_request_context->get_skip( ).
 
-    " First row to return (1-based).
-    DATA(first_row) = rows_to_skip + 1.
+    " No $top, or a $top above the maximum, means the maximum page size -
+    " never "to the end" and never "nothing".
+    DATA(page_size) = io_tech_request_context->get_top( ).
+    IF page_size = 0 OR page_size > max_page_size.
+      page_size = max_page_size.
+    ENDIF.
 
-    " Last row to return. No $top means "to the end", not "nothing".
-    DATA(last_row) = COND i( WHEN page_size > 0 THEN rows_to_skip + page_size
-                                                ELSE lines( all_entities ) ).
+    " First and last row to return (1-based).
+    DATA(first_row) = rows_to_skip + 1.
+    DATA(last_row)  = rows_to_skip + page_size.
 
     IF first_row > lines( all_entities ).
       " $skip beyond the end -> empty page, which is correct here.
