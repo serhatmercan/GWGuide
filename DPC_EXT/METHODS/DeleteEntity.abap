@@ -33,21 +33,21 @@
     "    value can go straight into the WHERE clause. The key is still
     "    untrusted input: check it, then check authorization (step 2).
     " ---------------------------------------------------------------
-    DATA ls_keys TYPE zcl_zsm_mpc=>ts_xxx.
+    DATA keys TYPE zcl_zsm_mpc=>ts_xxx.
 
-    io_tech_request_context->get_converted_keys( IMPORTING es_key_values = ls_keys ).
+    io_tech_request_context->get_converted_keys( IMPORTING es_key_values = keys ).
 
-    DATA(lo_message_container) = mo_context->get_message_container( ).
+    DATA(messages) = mo_context->get_message_container( ).
 
-    IF ls_keys-material IS INITIAL.
+    IF keys-material IS INITIAL.
       " zsm_msg 002: Key &1 is missing in the request
-      lo_message_container->add_message( iv_msg_type   = 'E'
-                                         iv_msg_id     = 'ZSM_MSG'
-                                         iv_msg_number = '002'
-                                         iv_msg_v1     = 'Material' ).
+      messages->add_message( iv_msg_type   = 'E'
+                             iv_msg_id     = 'ZSM_MSG'
+                             iv_msg_number = '002'
+                             iv_msg_v1     = 'Material' ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container
+                              message_container = messages
                               http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
     ENDIF.
 
@@ -63,7 +63,7 @@
     "    composite key, a WHERE clause on one field deletes every matching
     "    row - an OData DELETE must affect exactly the addressed entity.
     " ---------------------------------------------------------------
-    DELETE FROM zsm_t_material WHERE material = @ls_keys-material.
+    DELETE FROM zsm_t_material WHERE material = @keys-material.
 
     " ---------------------------------------------------------------
     " 4) Not found.
@@ -75,13 +75,13 @@
     " ---------------------------------------------------------------
     IF sy-subrc <> 0.
       " zsm_msg 001: Entry with key &1 not found
-      lo_message_container->add_message( iv_msg_type   = 'E'
-                                         iv_msg_id     = 'ZSM_MSG'
-                                         iv_msg_number = '001'
-                                         iv_msg_v1     = CONV #( ls_keys-material ) ).
+      messages->add_message( iv_msg_type   = 'E'
+                             iv_msg_id     = 'ZSM_MSG'
+                             iv_msg_number = '001'
+                             iv_msg_v1     = CONV #( keys-material ) ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container
+                              message_container = messages
                               http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-not_found ).
     ENDIF.
 
