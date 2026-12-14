@@ -69,7 +69,9 @@ two flags:
 **Assign** — in `/IWFND/MAINT_SERVICE`, select the service and add the alias in the *System
 Aliases* area; the button opens the customizing activity that assigns aliases to services
 ([Activate and Maintain Services](https://help.sap.com/doc/saphelp_gateway20sp12/2.0/en-US/56/cb9c43787b468b856a321edb63d611/content.htm)).
-Mark one assignment as the default.
+Mark one assignment as the default. How the hub chooses among several aliases, and the
+routing parameters `;o=` and `;mo`, are described in
+[`../DESTINATION/README.md`](../DESTINATION/README.md).
 
 The DPC reads the destination from this configuration instead of naming it in code (GW Rules 2.7,
 10.1). [`../DESTINATION/Destination.abap`](../DESTINATION/Destination.abap), Example 2, shows the
@@ -169,6 +171,8 @@ The activation API takes a transport request as a parameter
 
 - [`../TROUBLESHOOTING/README.md`](../TROUBLESHOOTING/README.md) — what to check when the service
   does not answer as expected
+- [`../DESTINATION/README.md`](../DESTINATION/README.md) — routing among several aliases,
+  `;o=`, `;mo` and trusted RFC
 - [`../DESTINATION/Destination.abap`](../DESTINATION/Destination.abap) — reading the system alias
   in the DPC
 - [`../docs/Gateway-Development-Rules.md`](../docs/Gateway-Development-Rules.md) — GW Rules 2.7,
