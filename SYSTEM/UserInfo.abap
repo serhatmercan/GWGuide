@@ -28,7 +28,7 @@
 " ---------------------------------------------------------------------
 " 1) AUTHENTICATED USER - use this for anything security-relevant
 " ---------------------------------------------------------------------
-DATA(lv_user) = sy-uname.
+DATA(current_user) = sy-uname.
 
 " Examples of correct use:
 "   - stamping a "created by" / "changed by" field
@@ -45,33 +45,33 @@ DATA(lv_user) = sy-uname.
 " ?= raises CX_SY_MOVE_CAST_ERROR if the runtime ever supplies a
 " different implementation.
 " ---------------------------------------------------------------------
-DATA lo_request TYPE REF TO /iwbep/cl_mgw_request.
+DATA request TYPE REF TO /iwbep/cl_mgw_request.
 
 TRY.
-    lo_request ?= io_tech_request_context.
+    request ?= io_tech_request_context.
 
-    DATA(ls_request_details) = lo_request->get_request_details( ).
+    DATA(request_details) = request->get_request_details( ).
 
     " Session / correlation identifier - useful for tracing one request
     " across the hub, the backend and the application log.
-    DATA(lv_session_id) = VALUE string(
-        ls_request_details-technical_request-request_header[ name = 'jsessionid' ]-value OPTIONAL ).
+    DATA(session_id) = VALUE string(
+        request_details-technical_request-request_header[ name = 'jsessionid' ]-value OPTIONAL ).
 
     " A caller-supplied user name. It is NOT proof of identity - it is a
     " claim made by the client. Treat it as an untrusted hint only: log it
     " if useful, and never branch business logic on it.
-    DATA(lv_claimed_user_hint) = VALUE string(
-        ls_request_details-technical_request-request_header[ name = 'request_user' ]-value OPTIONAL ).
+    DATA(claimed_user_from_header) = VALUE string(
+        request_details-technical_request-request_header[ name = 'request_user' ]-value OPTIONAL ).
 
     " The same name may also appear among the context parameters, depending
     " on the caller and the deployment. Same rule: untrusted.
-    DATA(lv_claimed_user_hint_ctx) = VALUE string(
-        ls_request_details-context_params[ name = 'request_user' ]-value OPTIONAL ).
+    DATA(claimed_user_from_context) = VALUE string(
+        request_details-context_params[ name = 'request_user' ]-value OPTIONAL ).
 
   CATCH cx_sy_move_cast_error.
     " The runtime supplied a different implementation - fall back to what
     " is guaranteed.
-    CLEAR: lv_session_id, lv_claimed_user_hint, lv_claimed_user_hint_ctx.
+    CLEAR: session_id, claimed_user_from_header, claimed_user_from_context.
 ENDTRY.
 
 " Do not log a session identifier into a long-lived application log:
@@ -82,11 +82,11 @@ ENDTRY.
 " 3) WRONG - do not do this
 " ---------------------------------------------------------------------
 " Deciding what the request may do based on a client-supplied header:
-*    DATA(lv_username) = VALUE xubname(
-*        ls_request_details-technical_request-request_header[ name = 'request_user' ]-value OPTIONAL ).
+*    DATA(claimed_user_name) = VALUE xubname(
+*        request_details-technical_request-request_header[ name = 'request_user' ]-value OPTIONAL ).
 *
-*    SELECT ... WHERE created_by = @lv_username ...      " <- caller picks the data
-*    AUTHORITY-CHECK ... ID 'UNAME' FIELD lv_username.   " <- caller picks the identity
+*    SELECT ... WHERE created_by = @claimed_user_name ... " <- caller picks the data
+*    AUTHORITY-CHECK ... ID 'UNAME' FIELD claimed_user_name. " <- caller picks the identity
 
 " RIGHT - the authenticated session user:
 *    SELECT ... WHERE created_by = @sy-uname ...
@@ -95,7 +95,7 @@ ENDTRY.
 " ---------------------------------------------------------------------
 " 4) Other useful session values
 " ---------------------------------------------------------------------
-DATA(lv_client)   = sy-mandt.      " logon client
-DATA(lv_language) = sy-langu.      " logon language - drives text-table reads
-DATA(lv_date)     = sy-datum.
-DATA(lv_time)     = sy-uzeit.
+DATA(logon_client)   = sy-mandt.   " logon client
+DATA(logon_language) = sy-langu.   " logon language - drives text-table reads
+DATA(current_date)   = sy-datum.
+DATA(current_time)   = sy-uzeit.
