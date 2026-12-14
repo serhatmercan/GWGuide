@@ -58,10 +58,12 @@
     "                           +-- Items          (1..n)
     "                                 +-- Details  (1..n)
     "
-    " Build the innermost level first, then nest outwards. Both nesting
-    " levels must be reported in et_expanded_tech_clauses when the method
-    " resolves them itself:
-    "     et_expanded_tech_clauses = VALUE #( ( `ITEMS` ) ( `DETAILS` ) ).
+    " Build the innermost level first, then nest outwards. A method that
+    " resolves $expand=Items/Details itself reports the PATH, with the
+    " technical names joined by "/" (GW Rule 4.6):
+    "     et_expanded_tech_clauses = VALUE #( ( `ITEMS/DETAILS` ) ).
+    " Two entries `ITEMS` and `DETAILS` would mean two first-level
+    " expands and leave the branch unhandled.
     " ------------------------------------------------------------------
     TYPES: BEGIN OF ts_multi_item_deep.
              INCLUDE TYPE ts_item.
