@@ -6,8 +6,9 @@ Every rule of docs/Gateway-Development-Rules.md, section 0 included, gets one
 line: the rule number and the rule's heading, which states the rule in one
 sentence. Links and backticks in a heading are kept as written, except that a
 Markdown link is reduced to its text. A rule whose text is marked **[verify]**
-ends with "(verify)"; a rule marked *Withdrawn* ends with "(withdrawn)". A
-marker that a rule only describes ("is marked **[verify]**") does not count.
+or **[verify: <what>]** ends with "(verify)"; a rule marked *Withdrawn* ends
+with "(withdrawn)". A marker that a rule only describes ("is marked
+**[verify]**") does not count.
 
 The rule numbers must run without gaps within each section (n.1, n.2, ...)
 and occur once; otherwise the build fails.
@@ -90,7 +91,7 @@ LINK = re.compile(r"\[([^\]]*)\]\(([^)\s]+)\)")
 MD_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 # A marker counts where it marks a statement, not where a rule describes the marker
 # ("is marked **[verify]**", "is marked *Withdrawn*", as in Rules 0.3 and 1.4).
-VERIFY_MARK = re.compile(r"(?<!marked )\*\*\[verify\]\*\*")
+VERIFY_MARK = re.compile(r"(?<!marked )\*\*\[verify(?::[^\]]*)?\]\*\*")
 WITHDRAWN_MARK = re.compile(r"^\*Withdrawn\*")
 
 
