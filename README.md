@@ -4,11 +4,12 @@
 
 - **57 numbered rules** in
   [`docs/Gateway-Development-Rules.md`](docs/Gateway-Development-Rules.md), sections 0–13. Each
-  stands as one line in [`ai/AGENTS.md`](ai/AGENTS.md) (8.7 KB) for AI assistants;
+  stands as one line in [`ai/AGENTS.md`](ai/AGENTS.md) (9.0 KB) for AI assistants;
   `python tools/build_compact_rules.py --check` keeps the file current
   ([For AI Assistants](#for-ai-assistants)).
-- **25 content files:** `DPC_EXT` 14, `MPC_EXT` 3, `ODATA` 3, `BATCH` 1, `DATA_MODEL` 1,
-  `DESTINATION` 1, `SYSTEM` 1, `docs` 1, plus the boundary map
+- **27 content files:** `DPC_EXT` 14, `MPC_EXT` 3, `ODATA` 3, `ADMINISTRATION` 1, `BATCH` 1,
+  `DATA_MODEL` 1, `DESTINATION` 1, `SYSTEM` 1, `TROUBLESHOOTING` 1, `docs` 1, plus the
+  boundary map
   [`CLASSIC-GATEWAY-VS-MODERN-SERVICE-MODEL.md`](CLASSIC-GATEWAY-VS-MODERN-SERVICE-MODEL.md).
 - **Lifecycle:** `CLASSIC BUT STILL RELEVANT`. SEGW and OData V2 are documented as they run in
   production; no deprecation claim.
@@ -84,6 +85,8 @@ Topic → files and the sections of the Gateway rules that govern them.
 | RFC destinations and the system alias | [Destination.abap](DESTINATION/Destination.abap) | [§10](docs/Gateway-Development-Rules.md#10-destinations-and-system-alias) |
 | Caller identity and request metadata | [UserInfo.abap](SYSTEM/UserInfo.abap) | [§7](docs/Gateway-Development-Rules.md#7-security) |
 | Value helps: search helps and DDIC sources | [StandardSearchHelps.md](ODATA/StandardSearchHelps.md), [ValueHelpSources.md](ODATA/ValueHelpSources.md), [GetEntitySet.abap](DPC_EXT/METHODS/GetEntitySet.abap) | [§2](docs/Gateway-Development-Rules.md#2-naming), [§7](docs/Gateway-Development-Rules.md#7-security) |
+| Administration: registration, system alias, ICF node, metadata cache, versions, transport | [ADMINISTRATION/README.md](ADMINISTRATION/README.md) | [§2](docs/Gateway-Development-Rules.md#2-naming), [§7](docs/Gateway-Development-Rules.md#7-security), [§10](docs/Gateway-Development-Rules.md#10-destinations-and-system-alias) |
+| Troubleshooting: symptom, cause, tool and fix; error logs, traces, short dumps | [TROUBLESHOOTING/README.md](TROUBLESHOOTING/README.md) | [§4](docs/Gateway-Development-Rules.md#4-data-provider-dpc_ext), [§5](docs/Gateway-Development-Rules.md#5-messages-and-exceptions), [§6](docs/Gateway-Development-Rules.md#6-transaction-sap-luw) |
 | Testing, quality gates and AI assistance | [Gateway-Development-Rules.md](docs/Gateway-Development-Rules.md) | [§12](docs/Gateway-Development-Rules.md#12-testing), [§13](docs/Gateway-Development-Rules.md#13-quality-gates-and-ai-assistance) |
 
 ## Why Classic Gateway?
@@ -102,6 +105,9 @@ service binding / RAP / OData V4, and states what deliberately belongs elsewhere
 ## Repository Structure
 
 ```
+ADMINISTRATION/
+  README.md                  registration, system alias, ICF node,
+                             metadata cache, versions, transport
 ai/
   AGENTS.md                  compact rule file, generated
 BATCH/
@@ -143,6 +149,8 @@ ODATA/
   ValueHelpSources.md        DDIC check/text tables for value helps
 SYSTEM/
   UserInfo.abap              request context, user identity
+TROUBLESHOOTING/
+  README.md                  symptom -> cause -> tool -> fix
 tools/
   build_compact_rules.py     builds and checks ai/AGENTS.md
   release_notes.py           release notes grouped by folder
@@ -169,6 +177,8 @@ LICENSE
 | 14 | [Value helps](ODATA/StandardSearchHelps.md) · [sources](ODATA/ValueHelpSources.md) | Search helps and DDIC tables behind a value help |
 | 15 | [Request context](SYSTEM/UserInfo.abap) | Authenticated identity vs client-supplied request metadata |
 | 16 | [`$batch`](BATCH/README.md) | Multipart requests, changesets, and changeset atomicity |
+| 17 | [Administration](ADMINISTRATION/README.md) | Registering and activating a service, system alias, ICF node, cache, transport |
+| 18 | [Troubleshooting](TROUBLESHOOTING/README.md) | From a symptom to its cause: error logs, traces, and the rule behind each fix |
 
 ## Quick OData V2 Reference
 
