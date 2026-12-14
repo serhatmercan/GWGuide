@@ -41,6 +41,12 @@
 *&   4. Detecting an error and only writing it to a log is not error
 *&      handling - if you do not raise, the client sees HTTP 200/201/204
 *&      and believes the operation succeeded.
+*&
+*& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14,
+*&              activated after a fix, carrier zcl_zsm_dpc_exception
+*&              (live sections 1-4 in a xxxset_get_entity
+*&              redefinition; stand-ins entry_key, row, column,
+*&              invalid_value, return_code)
 *&---------------------------------------------------------------------
 
 
@@ -50,7 +56,9 @@
 DATA bapi_messages TYPE bapiret2_t.
 
 DATA(messages)         = mo_context->get_message_container( ).
-DATA(entity_type_name) = io_tech_request_context->get_entity_type_name( ).
+" get_entity_type_name( ) returns a technical name, not a string;
+" rfc_save_log( ) types iv_entity_type as string, so convert here.
+DATA(entity_type_name) = CONV string( io_tech_request_context->get_entity_type_name( ) ).
 
 " ... call your BAPI / RFC, filling bapi_messages ...
 
