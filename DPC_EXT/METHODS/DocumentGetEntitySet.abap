@@ -18,7 +18,7 @@
 *& is not an access decision.
 *&
 *& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14,
-*&              carrier zcl_zsm_dpc_document_set
+*&              activated, carrier zcl_zsm_dpc_7b_a
 *&---------------------------------------------------------------------
 
   METHOD documentset_get_entityset.
@@ -42,6 +42,9 @@
                                       IMPORTING et_entityset             = et_entityset
                                                 es_response_context      = es_response_context ).
 
+    " <-- BUSINESS AUTHORIZATION CHECK BELONGS HERE.
+    "     Return only the documents this user may list; the URL itself
+    "     is checked again in GET_STREAM.
     LOOP AT et_entityset ASSIGNING FIELD-SYMBOL(<document>).
 
       " Key values must be escaped before being interpolated into a URL.
@@ -53,15 +56,15 @@
                                                         occ  = 0 )
                                       format = cl_abap_format=>e_url_full ).
 
-      DATA(escaped_tor_id) = escape( val    = replace( val  = CONV string( <document>-tor_id )
-                                                       sub  = `'`
-                                                       with = `''`
-                                                       occ  = 0 )
-                                     format = cl_abap_format=>e_url_full ).
+      DATA(escaped_document_key) = escape( val    = replace( val  = CONV string( <document>-document_key )
+                                                             sub  = `'`
+                                                             with = `''`
+                                                             occ  = 0 )
+                                           format = cl_abap_format=>e_url_full ).
 
       " Composite-key form. For a single-key entity set it would simply be
       "   |{ service_root }/DocumentSet('{ escaped_file_id }')/$value|
-      <document>-url = |{ service_root }/DocumentSet(FileId='{ escaped_file_id }',TorId='{ escaped_tor_id }')/$value|.
+      <document>-url = |{ service_root }/DocumentSet(FileId='{ escaped_file_id }',DocumentKey='{ escaped_document_key }')/$value|.
 
     ENDLOOP.
 
