@@ -33,6 +33,11 @@
 *& authorize attaching a document to this business object. Enforce the
 *& application's own authorization before storing. No authorization object
 *& is invented in this repository.
+*&
+*& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14,
+*&              syntax-checked only (carrier zcl_zsm_dpc_create_stream;
+*&              placeholders zsm_tt_document, zsm_e_header_key not
+*&              created)
 *&---------------------------------------------------------------------
 
   METHOD /iwbep/if_mgw_appl_srv_runtime~create_stream.
