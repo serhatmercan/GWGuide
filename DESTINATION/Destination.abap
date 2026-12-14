@@ -70,7 +70,7 @@ SELECT SINGLE mgdeam~system_alias, dfsyal~rfc_dest
   WHERE med_srh~service_name    EQ 'TASKPROCESSING'   " standard SAP service, example only
     AND med_srh~service_version EQ '1'
     AND dfsyal~is_default       EQ @abap_true
-  INTO @DATA(ls_alias).
+  INTO @DATA(system_alias_entry).
 
 *&---------------------------------------------------------------------
 *& Example 2 - resolve from the service configuration (use this one)
@@ -79,30 +79,30 @@ SELECT SINGLE mgdeam~system_alias, dfsyal~rfc_dest
 " through the data-provider facade. Release-safe, transport-friendly, and
 " it handles embedded and hub deployment from one code path.
 " ---------------------------------------------------------------------
-DATA lv_exc_msg TYPE string.
-DATA lv_subrc   TYPE sy-subrc.
+DATA error_text  TYPE string.
+DATA return_code TYPE sy-subrc.
 
-CONSTANTS lc_rfc_name TYPE tfdir-funcname VALUE 'ZSM_FM_READ_HEADERS'.
+CONSTANTS function_module TYPE tfdir-funcname VALUE 'ZSM_FM_READ_HEADERS'.
 
-DATA(lo_dp_facade)   = /iwbep/if_mgw_conv_srv_runtime~get_dp_facade( ).
-DATA(lv_destination) = /iwbep/cl_sb_gen_dpc_rt_util=>get_rfc_destination( io_dp_facade = lo_dp_facade ).
+DATA(data_provider_facade) = /iwbep/if_mgw_conv_srv_runtime~get_dp_facade( ).
+DATA(rfc_destination)      = /iwbep/cl_sb_gen_dpc_rt_util=>get_rfc_destination( io_dp_facade = data_provider_facade ).
 
-IF lv_destination IS INITIAL OR lv_destination = 'NONE'.
+IF rfc_destination IS INITIAL OR rfc_destination = 'NONE'.
 
   " EMBEDDED deployment - hub and backend are the same system.
   " Call locally; the call shares this LUW.
   TRY.
-      CALL FUNCTION lc_rfc_name
-        EXPORTING iv_data = iv_data
-        IMPORTING et_data = et_data.
+      CALL FUNCTION function_module
+        EXPORTING selection = selection
+        IMPORTING headers   = headers.
 
-      lv_subrc = sy-subrc.
+      return_code = sy-subrc.
 
-    CATCH cx_root INTO DATA(lx_root).
+    CATCH cx_root INTO DATA(unexpected_error).
       " The text is kept for the log below, never for the response
       " (GW Rule 5.5).
-      lv_subrc   = 1001.
-      lv_exc_msg = lx_root->get_text( ).
+      return_code = 1001.
+      error_text  = unexpected_error->get_text( ).
   ENDTRY.
 
 ELSE.
@@ -111,34 +111,34 @@ ELSE.
   " system_failure / communication_failure are RFC-layer exceptions and
   " only apply to a call WITH a DESTINATION. MESSAGE captures the RFC error
   " text.
-  CALL FUNCTION lc_rfc_name
-    DESTINATION lv_destination
-    EXPORTING  iv_data               = iv_data
-    IMPORTING  et_data               = et_data
-    EXCEPTIONS system_failure        = 1000 MESSAGE lv_exc_msg
-               communication_failure = 1001 MESSAGE lv_exc_msg
+  CALL FUNCTION function_module
+    DESTINATION rfc_destination
+    EXPORTING  selection             = selection
+    IMPORTING  headers               = headers
+    EXCEPTIONS system_failure        = 1000 MESSAGE error_text
+               communication_failure = 1001 MESSAGE error_text
                OTHERS                = 1002.
 
-  lv_subrc = sy-subrc.
+  return_code = sy-subrc.
 
 ENDIF.
 
 " Act on the captured state - capturing it and then ignoring it is only
 " half the pattern. A communication failure is TECHNICAL, not a business
 " rejection, and the raw text must not reach the client.
-IF lv_subrc <> 0.
-  DATA(lo_message_container) = mo_context->get_message_container( ).
+IF return_code <> 0.
+  DATA(messages) = mo_context->get_message_container( ).
 
-  " <-- WRITE lv_exc_msg TO THE APPLICATION LOG HERE.
+  " <-- WRITE error_text TO THE APPLICATION LOG HERE.
   "     GW Rule 5.5, ABAPGuide Rule 8.8; ABAPGuide
   "     18-Debugging/README.md, "Application Log (BAL)".
   " zsm_msg 009: The backend system could not be reached. Please contact support.
-  lo_message_container->add_message( iv_msg_type   = 'E'
-                                     iv_msg_id     = 'ZSM_MSG'
-                                     iv_msg_number = '009' ).
+  messages->add_message( iv_msg_type   = 'E'
+                         iv_msg_id     = 'ZSM_MSG'
+                         iv_msg_number = '009' ).
 
   RAISE EXCEPTION NEW /iwbep/cx_mgw_tech_exception(
-                          message_container = lo_message_container ).
+                          message_container = messages ).
 ENDIF.
 
 *&---------------------------------------------------------------------
@@ -159,22 +159,22 @@ ENDIF.
 " DEV / QAS / PRD and EXAMPLE_RFC_* are neutral placeholders - replace them
 " with your own landscape's values.
 " ---------------------------------------------------------------------
-DATA(lv_dest) = SWITCH rfcdest( sy-sysid
-                                WHEN 'DEV' THEN 'EXAMPLE_RFC_DEV'
-                                WHEN 'QAS' THEN 'EXAMPLE_RFC_QAS'
-                                WHEN 'PRD' THEN 'EXAMPLE_RFC_PRD'
-                                ELSE            'NONE' ).
+DATA(mapped_destination) = SWITCH rfcdest( sy-sysid
+                                           WHEN 'DEV' THEN 'EXAMPLE_RFC_DEV'
+                                           WHEN 'QAS' THEN 'EXAMPLE_RFC_QAS'
+                                           WHEN 'PRD' THEN 'EXAMPLE_RFC_PRD'
+                                           ELSE            'NONE' ).
 
-IF lv_dest = 'NONE'.
+IF mapped_destination = 'NONE'.
   " Fail loudly rather than silently routing an unrecognised system
   " somewhere it does not belong.
-  DATA(lo_msg) = mo_context->get_message_container( ).
+  DATA(unknown_system_messages) = mo_context->get_message_container( ).
 
   " zsm_msg 011: No RFC destination is configured for system &1
-  lo_msg->add_message( iv_msg_type   = 'E'
-                       iv_msg_id     = 'ZSM_MSG'
-                       iv_msg_number = '011'
-                       iv_msg_v1     = CONV #( sy-sysid ) ).
+  unknown_system_messages->add_message( iv_msg_type   = 'E'
+                                        iv_msg_id     = 'ZSM_MSG'
+                                        iv_msg_number = '011'
+                                        iv_msg_v1     = CONV #( sy-sysid ) ).
 
-  RAISE EXCEPTION NEW /iwbep/cx_mgw_tech_exception( message_container = lo_msg ).
+  RAISE EXCEPTION NEW /iwbep/cx_mgw_tech_exception( message_container = unknown_system_messages ).
 ENDIF.
