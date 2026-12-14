@@ -147,6 +147,25 @@ explains the background.
 > changeset methods and the commit or rollback after `CHANGESET_END`, read for one release.
 > Check the request processing of your `SAP_GWFND` release before relying on it.
 
+### Several operations in one changeset
+
+By default a changeset may hold only one operation. A service that accepts several
+operations redefines the changeset methods, as
+[`Changeset.abap`](Changeset.abap) shows (Rules 6.2, 9.1, 9.2):
+
+- **`CHANGESET_BEGIN`** accepts several operations only for a combination the provider can
+  run as one unit. In the example that is creates of one entity set. Every other changeset
+  goes to the default, which rejects more than one operation.
+- **`CHANGESET_PROCESS`** receives all operations at once when `CHANGESET_BEGIN` switches
+  defer mode on. It reads and checks every payload before the first write, makes one
+  business call, and returns one response per operation. It sets no headers and no ETag.
+- **`CHANGESET_END`** issues no commit. The framework commits the changeset after it, or
+  rolls it back if an operation failed.
+
+> ⚠️ **VERSION-DEPENDENT: defer mode.** `CHANGESET_PROCESS` and `CV_DEFER_MODE` are
+> documented from SAP Gateway 2.0 SP 09 onwards (Rule 6.2). Check the documentation of
+> your release.
+
 ## Testing
 
 - `/IWFND/GW_CLIENT` — has a dedicated multipart/batch mode.
@@ -156,6 +175,7 @@ explains the background.
 ## Related
 
 - [`../docs/Gateway-Development-Rules.md`](../docs/Gateway-Development-Rules.md) — Rules 6.1–6.4 and section 9 on changesets and `$batch`
+- [`Changeset.abap`](Changeset.abap) — changeset methods for several creates in defer mode
 - [`../README.md#transaction-handling-sap-luw`](../README.md#transaction-handling-sap-luw) — transaction handling in a Gateway service
 - [`../ODATA/README.md`](../ODATA/README.md) — OData V2 URI syntax of the inner requests
 - [`../DPC_EXT/METHODS/Exception.abap`](../DPC_EXT/METHODS/Exception.abap) — error handling inside an operation
