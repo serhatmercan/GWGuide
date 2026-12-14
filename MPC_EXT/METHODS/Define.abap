@@ -19,19 +19,20 @@
 *&
 *& EXCEPTION STRATEGY
 *& /IWBEP/CX_MGW_MED_EXCEPTION means a modelling name does not exist - a
-*& typo in an entity, property or action name. Handle it PER ANNOTATION,
-*& not once around the whole method: one broad TRY with a single CATCH
-*& means the first typo silently skips every remaining annotation, the
-*& service still activates, and the metadata is quietly incomplete. The
-*& failure then surfaces much later as "the value help doesn't appear",
-*& with nothing pointing back at DEFINE.
+*& typo in an entity, property or function import name. FAIL LOUD: let
+*& the exception propagate, or catch it in one place and assert; never
+*& an empty CATCH. An empty handler around the method means the first
+*& typo silently skips every remaining annotation, the service still
+*& activates, and the metadata is quietly incomplete. The failure then
+*& surfaces much later as "the value help doesn't appear", with nothing
+*& pointing back at DEFINE.
 *&
 *& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14, each
-*&              example as DEFINE of a carrier class inheriting from
-*&              /iwbep/cl_mgw_push_abs_model:
+*&              example activated as DEFINE of a carrier class
+*&              inheriting from /iwbep/cl_mgw_push_abs_model:
 *&              Example 1 zcl_zsm_mpc_define_minimal
-*&              Example 2 zcl_zsm_mpc_define_direct
-*&              Example 3 zcl_zsm_mpc_define_util
+*&              Example 2 zcl_zsm_mpc_7b_define2
+*&              Example 3 zcl_zsm_mpc_7b_define
 *&---------------------------------------------------------------------
 
 
@@ -79,6 +80,7 @@
 *& empty handler is the anti-pattern this repository warns about.
 *& DEFINE is declared RAISING /IWBEP/CX_MGW_MED_EXCEPTION in the
 *& abstract superclass /IWBEP/CL_MGW_ABS_MODEL.
+*& VERSION-DEPENDENT: DEFINE signature. Check it in your system.
 *&---------------------------------------------------------------------
   METHOD define.
 
@@ -181,8 +183,9 @@
 *        key_annotation->add( iv_key = filter_restriction iv_value = multi_value_restriction ).  " several values
 *        key_annotation->add( iv_key = filter_restriction iv_value = interval_restriction ).     " from / to range
 
-    " Independent of the restriction above: force the client to supply
-    " this filter. Useful to prevent an unbounded read of a large table.
+    " Independent of the restriction above: tell the consumer in
+    " $metadata that this filter is expected. A hint, not a server-side
+    " guard - the DPC must still bound the read (GW Rule 11.2).
     key_annotation->add( iv_key = required_in_filter iv_value = true_literal ).
 
 
@@ -228,13 +231,15 @@
 
 
     " =================================================================
-    " Fixed-value dropdown - PICK ONE mechanism.
+    " Fixed-value dropdown - two places: the consuming property and the
+    " value-help entity set. UtilClass.abap set_drop_down_list sets both;
+    " check which your consumer evaluates [verify in your system].
     " =================================================================
     " Property level.
     model->get_entity_type( 'Header' )->get_property( 'Status'
          )->set_value_list( /iwbep/if_mgw_odata_property=>gcs_value_list_type_property-fixed_values ).
 
-    " Entity-set level alternative.
+    " Entity-set level.
 *        model->get_entity_set( 'StatusVHSet' )->create_annotation( sap_namespace
 *             )->add( iv_key = semantics iv_value = fixed_values_semantics ).
 
@@ -298,17 +303,19 @@
 *&---------------------------------------------------------------------
 *& Example 3 - the same catalogue behind ZCL_ZSM_MPC_UTIL
 *&
-*& Same result as example 2, with the boilerplate removed. The helper
-*& propagates /IWBEP/CX_MGW_MED_EXCEPTION (fail loud) so a modelling typo
-*& is visible here rather than silently skipped - see UtilClass.abap.
+*& The annotations of example 2 with the boilerplate removed, except the
+*& HeaderSet flags (creatable, updatable, deletable, pageable) and
+*& add_auto_expand_include( ), which this example does not call. The
+*& helper propagates /IWBEP/CX_MGW_MED_EXCEPTION (fail loud) so a
+*& modelling typo is visible here rather than silently skipped - see
+*& UtilClass.abap.
 *&---------------------------------------------------------------------
   METHOD define.
 
     super->define( ).
 
     DATA(mpc_util) = NEW zcl_zsm_mpc_util( model            = model
-                                           vocabulary_model = vocab_anno_model
-                                           service_name     = 'ZSM_SRV' ).
+                                           vocabulary_model = vocab_anno_model ).
 
     TRY.
         " Value help - key_property is bound InOut, text_property is shown.
@@ -374,8 +381,8 @@
                              mime_type_property = 'MimeType' ).
 
         " Function import
-        mpc_util->set_function_import_triggable( function_import = 'GetPersonnelInformation'
-                                                 property        = 'IsReleasable' ).
+        mpc_util->set_applicable_path( function_import = 'GetPersonnelInformation'
+                                       property        = 'IsReleasable' ).
 
         mpc_util->set_function_import_nullable( function_import = 'GetPersonnelInformation'
                                                 parameter_name  = 'Id' ).
