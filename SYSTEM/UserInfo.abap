@@ -22,6 +22,10 @@
 *&
 *& Read headers for correlation, tracing and diagnostics. Never for
 *& identity or authorization.
+*&
+*& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14,
+*&              activated, carrier zcl_zsm_dpc_user_info (live
+*&              sections 1, 2 and 4 in a xxxset_get_entity redefinition)
 *&---------------------------------------------------------------------
 
 
