@@ -23,10 +23,10 @@ Take `Matkl` (material group) as an example: values live in `T023`, descriptions
    [`../MPC_EXT/METHODS/UtilClass.abap`](../MPC_EXT/METHODS/UtilClass.abap):
 
 ```abap
-lo_mpc_util->add_value_help( iv_annotation_target = 'ZSM_SRV.Header/Matkl'
-                             iv_entity_set_name   = 'MaterialGroupVHSet'
-                             iv_key_name          = 'Matkl'
-                             iv_text_name         = 'Wgbez' ).
+mpc_util->add_value_help( annotation_target = 'ZSM_SRV.Header/Matkl'
+                          entity_set_name   = 'MaterialGroupVHSet'
+                          key_property      = 'Matkl'
+                          text_property     = 'Wgbez' ).
 ```
 
 For small, stable domains prefer a fixed-value dropdown instead — `set_drop_down_list( )` /
