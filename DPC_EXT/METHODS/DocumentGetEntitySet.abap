@@ -20,7 +20,7 @@
 
   METHOD documentset_get_entityset.
 
-    CONSTANTS lc_service_root TYPE string VALUE '/sap/opu/odata/sap/ZSM_SRV'.
+    CONSTANTS service_root TYPE string VALUE '/sap/opu/odata/sap/ZSM_SRV'.
 
     " No TRY/CATCH: exceptions raised by super must reach the framework.
     " Swallowing them would return HTTP 200 with an empty collection and a
@@ -39,26 +39,26 @@
                                       IMPORTING et_entityset             = et_entityset
                                                 es_response_context      = es_response_context ).
 
-    LOOP AT et_entityset ASSIGNING FIELD-SYMBOL(<ls_document>).
+    LOOP AT et_entityset ASSIGNING FIELD-SYMBOL(<document>).
 
       " Key values must be escaped before being interpolated into a URL.
       " An unescaped apostrophe breaks the OData key literal, and OData V2
       " additionally requires a literal ' inside a string key to be doubled.
-      DATA(lv_file_id) = escape( val    = replace( val  = CONV string( <ls_document>-file_id )
-                                                   sub  = `'`
-                                                   with = `''`
-                                                   occ  = 0 )
-                                 format = cl_abap_format=>e_url_full ).
+      DATA(escaped_file_id) = escape( val    = replace( val  = CONV string( <document>-file_id )
+                                                        sub  = `'`
+                                                        with = `''`
+                                                        occ  = 0 )
+                                      format = cl_abap_format=>e_url_full ).
 
-      DATA(lv_tor_id) = escape( val    = replace( val  = CONV string( <ls_document>-tor_id )
-                                                  sub  = `'`
-                                                  with = `''`
-                                                  occ  = 0 )
-                                format = cl_abap_format=>e_url_full ).
+      DATA(escaped_tor_id) = escape( val    = replace( val  = CONV string( <document>-tor_id )
+                                                       sub  = `'`
+                                                       with = `''`
+                                                       occ  = 0 )
+                                     format = cl_abap_format=>e_url_full ).
 
       " Composite-key form. For a single-key entity set it would simply be
-      "   |{ lc_service_root }/DocumentSet('{ lv_file_id }')/$value|
-      <ls_document>-url = |{ lc_service_root }/DocumentSet(FileId='{ lv_file_id }',TorId='{ lv_tor_id }')/$value|.
+      "   |{ service_root }/DocumentSet('{ escaped_file_id }')/$value|
+      <document>-url = |{ service_root }/DocumentSet(FileId='{ escaped_file_id }',TorId='{ escaped_tor_id }')/$value|.
 
     ENDLOOP.
 
