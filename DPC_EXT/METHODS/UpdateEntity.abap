@@ -30,47 +30,47 @@
   " method still issues no commit (GW Rule 6.1).
   METHOD xxx_update_entity.
 
-    DATA ls_data   LIKE er_entity.        " er_entity is a STRUCTURE here
-    DATA lt_return TYPE bapiret2_t.
+    DATA entity        LIKE er_entity.    " er_entity is a STRUCTURE here
+    DATA bapi_messages TYPE bapiret2_t.
 
-    DATA(lo_message_container) = mo_context->get_message_container( ).
+    DATA(messages) = mo_context->get_message_container( ).
 
     " Read the request payload.
     TRY.
-        io_data_provider->read_entry_data( IMPORTING es_data = ls_data ).
+        io_data_provider->read_entry_data( IMPORTING es_data = entity ).
       CATCH /iwbep/cx_mgw_tech_exception.
         " A malformed payload is a client error. The framework's exception
         " is not passed as previous: its text would reach the error
         " details of the response (GW Rule 5.5).
         " zsm_msg 003: Request payload could not be read
-        lo_message_container->add_message( iv_msg_type   = 'E'
-                                           iv_msg_id     = 'ZSM_MSG'
-                                           iv_msg_number = '003' ).
+        messages->add_message( iv_msg_type   = 'E'
+                               iv_msg_id     = 'ZSM_MSG'
+                               iv_msg_number = '003' ).
 
         RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                                message_container = lo_message_container
+                                message_container = messages
                                 http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
     ENDTRY.
 
     " Keys arrive separately from the payload and carry the conversion exit
     " already applied when read through get_converted_keys( ).
-    DATA ls_keys TYPE zcl_zsm_mpc=>ts_keys.
-    io_tech_request_context->get_converted_keys( IMPORTING es_key_values = ls_keys ).
+    DATA keys TYPE zcl_zsm_mpc=>ts_keys.
+    io_tech_request_context->get_converted_keys( IMPORTING es_key_values = keys ).
 
     " <-- perform the actual update here, then check E / A / X as in
     "     example 2. Nothing is written in this skeleton.
 
     " Echo the updated entity back to the client.
-    er_entity = ls_data.
+    er_entity = entity.
 
     " Success/info messages reach a Fiori client through the sap-message
     " response header. Use a message class in productive code so the text
     " is translatable - a hard-coded literal is not.
     " zsm_msg 014: The entry was updated
-    APPEND VALUE #( type = 'S' id = 'ZSM_MSG' number = '014' ) TO lt_return.
+    APPEND VALUE #( type = 'S' id = 'ZSM_MSG' number = '014' ) TO bapi_messages.
 
-    lo_message_container->add_messages_from_bapi( it_bapi_messages          = lt_return
-                                                  iv_add_to_response_header = abap_true ).
+    messages->add_messages_from_bapi( it_bapi_messages          = bapi_messages
+                                      iv_add_to_response_header = abap_true ).
 
   ENDMETHOD.
 
@@ -82,34 +82,34 @@
   " on its destination (GW Rule 6.4).
   METHOD xxx_update_entity.
 
-    CONSTANTS lc_rfc_name TYPE tfdir-funcname VALUE 'ZSM_FM_UPDATE_HEADER'.
+    CONSTANTS function_module TYPE tfdir-funcname VALUE 'ZSM_FM_UPDATE_HEADER'.
 
-    DATA ls_data     TYPE zcl_zsm_mpc=>ts_main.
-    DATA ls_keys     TYPE zcl_zsm_mpc=>ts_keys.
-    DATA lt_return   TYPE bapiret2_t.
-    DATA lv_exc_msg  TYPE string.
-    DATA lv_subrc    TYPE sy-subrc.
+    DATA entity        TYPE zcl_zsm_mpc=>ts_main.
+    DATA keys          TYPE zcl_zsm_mpc=>ts_keys.
+    DATA bapi_messages TYPE bapiret2_t.
+    DATA error_text    TYPE string.
+    DATA return_code   TYPE sy-subrc.
 
-    DATA(lo_message_container) = mo_context->get_message_container( ).
+    DATA(messages) = mo_context->get_message_container( ).
 
     " 1) Payload and keys.
     TRY.
-        io_data_provider->read_entry_data( IMPORTING es_data = ls_data ).
+        io_data_provider->read_entry_data( IMPORTING es_data = entity ).
       CATCH /iwbep/cx_mgw_tech_exception.
         " A malformed payload is a client error. The framework's exception
         " is not passed as previous: its text would reach the error
         " details of the response (GW Rule 5.5).
         " zsm_msg 003: Request payload could not be read
-        lo_message_container->add_message( iv_msg_type   = 'E'
-                                           iv_msg_id     = 'ZSM_MSG'
-                                           iv_msg_number = '003' ).
+        messages->add_message( iv_msg_type   = 'E'
+                               iv_msg_id     = 'ZSM_MSG'
+                               iv_msg_number = '003' ).
 
         RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                                message_container = lo_message_container
+                                message_container = messages
                                 http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
     ENDTRY.
 
-    io_tech_request_context->get_converted_keys( IMPORTING es_key_values = ls_keys ).
+    io_tech_request_context->get_converted_keys( IMPORTING es_key_values = keys ).
 
     " ---------------------------------------------------------------
     " 2) Resolve the destination from the SERVICE CONFIGURATION
@@ -119,34 +119,34 @@
     "    An initial/NONE destination means embedded deployment: hub and
     "    backend are the same system, so call locally.
     " ---------------------------------------------------------------
-    DATA(lo_dp_facade)   = /iwbep/if_mgw_conv_srv_runtime~get_dp_facade( ).
-    DATA(lv_destination) = /iwbep/cl_sb_gen_dpc_rt_util=>get_rfc_destination( io_dp_facade = lo_dp_facade ).
+    DATA(data_provider_facade) = /iwbep/if_mgw_conv_srv_runtime~get_dp_facade( ).
+    DATA(rfc_destination)      = /iwbep/cl_sb_gen_dpc_rt_util=>get_rfc_destination( io_dp_facade = data_provider_facade ).
 
-    IF lv_destination IS INITIAL OR lv_destination = 'NONE'.
+    IF rfc_destination IS INITIAL OR rfc_destination = 'NONE'.
       " Local call - shares the caller's LUW.
       TRY.
-          CALL FUNCTION lc_rfc_name
-            EXPORTING is_data   = ls_data
-            TABLES    et_return = lt_return.
+          CALL FUNCTION function_module
+            EXPORTING header        = entity
+            TABLES    bapi_messages = bapi_messages.
 
-          lv_subrc = sy-subrc.
-        CATCH cx_root INTO DATA(lx_root).
+          return_code = sy-subrc.
+        CATCH cx_root INTO DATA(unexpected_error).
           " The text is kept for the log in step 3, never for the
           " response (GW Rule 5.5).
-          lv_subrc   = 1001.
-          lv_exc_msg = lx_root->get_text( ).
+          return_code = 1001.
+          error_text  = unexpected_error->get_text( ).
       ENDTRY.
     ELSE.
       " Remote call - runs in its OWN LUW on the target system.
-      CALL FUNCTION lc_rfc_name
-        DESTINATION lv_destination
-        EXPORTING  is_data               = ls_data
-        TABLES     et_return             = lt_return
-        EXCEPTIONS system_failure        = 1000 MESSAGE lv_exc_msg
-                   communication_failure = 1001 MESSAGE lv_exc_msg
+      CALL FUNCTION function_module
+        DESTINATION rfc_destination
+        EXPORTING  header                = entity
+        TABLES     bapi_messages         = bapi_messages
+        EXCEPTIONS system_failure        = 1000 MESSAGE error_text
+                   communication_failure = 1001 MESSAGE error_text
                    OTHERS                = 1002.
 
-      lv_subrc = sy-subrc.
+      return_code = sy-subrc.
     ENDIF.
 
     " ---------------------------------------------------------------
@@ -154,30 +154,30 @@
     "    not a business rejection. Do not flatten it into a business
     "    exception, and do not expose raw internal text to the client.
     " ---------------------------------------------------------------
-    IF lv_subrc <> 0.
-      " <-- WRITE lv_exc_msg TO THE APPLICATION LOG HERE.
+    IF return_code <> 0.
+      " <-- WRITE error_text TO THE APPLICATION LOG HERE.
       "     It holds the RFC or exception text, which can disclose program,
       "     table and structure names - never put it into the response
       "     (GW Rule 5.5, ABAPGuide Rule 8.8; ABAPGuide
       "     18-Debugging/README.md, "Application Log (BAL)").
       " zsm_msg 009: The backend system could not be reached. Please contact support.
-      lo_message_container->add_message( iv_msg_type   = 'E'
-                                         iv_msg_id     = 'ZSM_MSG'
-                                         iv_msg_number = '009' ).
+      messages->add_message( iv_msg_type   = 'E'
+                             iv_msg_id     = 'ZSM_MSG'
+                             iv_msg_number = '009' ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_tech_exception(
-                              message_container = lo_message_container ).
+                              message_container = messages ).
     ENDIF.
 
     " 4) Persist backend messages for support.
-    IF lt_return IS NOT INITIAL.
+    IF bapi_messages IS NOT INITIAL.
       me->/iwbep/if_sb_dpc_comm_services~rfc_save_log( iv_entity_type = iv_entity_name
-                                                       it_return      = lt_return
+                                                       it_return      = bapi_messages
                                                        it_key_tab     = it_key_tab ).
     ENDIF.
 
-    lo_message_container->add_messages_from_bapi( it_bapi_messages          = lt_return
-                                                  iv_add_to_response_header = abap_true ).
+    messages->add_messages_from_bapi( it_bapi_messages          = bapi_messages
+                                      iv_add_to_response_header = abap_true ).
 
     " ---------------------------------------------------------------
     " 5) TRANSACTION DECISION.
@@ -185,11 +185,11 @@
     "    5.4). Never commit on this path: it would persist a failed update
     "    and return HTTP 204 as if it had worked.
     " ---------------------------------------------------------------
-    IF line_exists( lt_return[ type = 'E' ] )
-    OR line_exists( lt_return[ type = 'A' ] )
-    OR line_exists( lt_return[ type = 'X' ] ).
+    IF line_exists( bapi_messages[ type = 'E' ] )
+    OR line_exists( bapi_messages[ type = 'A' ] )
+    OR line_exists( bapi_messages[ type = 'X' ] ).
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container
+                              message_container = messages
                               http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
     ENDIF.
 
@@ -207,8 +207,8 @@
     " That is why the call sits inside the remote check.
     " VERSION-DEPENDENT: commit_work( ).
     " ---------------------------------------------------------------
-    IF lv_destination IS NOT INITIAL AND lv_destination <> 'NONE'.
-      me->/iwbep/if_sb_dpc_comm_services~commit_work( iv_rfc_dest = lv_destination ).
+    IF rfc_destination IS NOT INITIAL AND rfc_destination <> 'NONE'.
+      me->/iwbep/if_sb_dpc_comm_services~commit_work( iv_rfc_dest = rfc_destination ).
     ENDIF.
 
   ENDMETHOD.
