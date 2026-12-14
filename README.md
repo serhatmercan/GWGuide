@@ -7,13 +7,13 @@
   stands as one line in [`ai/AGENTS.md`](ai/AGENTS.md) (9.0 KB) for AI assistants;
   `python tools/build_compact_rules.py --check` keeps the file current
   ([For AI Assistants](#for-ai-assistants)).
-- **27 content files:** `DPC_EXT` 14, `MPC_EXT` 3, `ODATA` 3, `ADMINISTRATION` 1, `BATCH` 1,
-  `DATA_MODEL` 1, `DESTINATION` 1, `SYSTEM` 1, `TROUBLESHOOTING` 1, `docs` 1, plus the
+- **29 content files:** `DPC_EXT` 14, `MPC_EXT` 3, `ODATA` 3, `BATCH` 2, `DESTINATION` 2,
+  `ADMINISTRATION` 1, `DATA_MODEL` 1, `SYSTEM` 1, `TROUBLESHOOTING` 1, `docs` 1, plus the
   boundary map
   [`CLASSIC-GATEWAY-VS-MODERN-SERVICE-MODEL.md`](CLASSIC-GATEWAY-VS-MODERN-SERVICE-MODEL.md).
 - **Lifecycle:** `CLASSIC BUT STILL RELEVANT`. SEGW and OData V2 are documented as they run in
   production; no deprecation claim.
-- **Activation:** of the 29 code bodies in the 19 `.abap` files, 22 are activated and 7 are
+- **Activation:** of the 31 code bodies in the 20 `.abap` files, 22 are activated and 9 are
   syntax-checked only, because they read placeholder DDIC objects or classes that were not
   created; none is left unchecked. Each file records its result in an `Activation :` header
   line.
@@ -74,15 +74,15 @@ Topic → files and the sections of the Gateway rules that govern them.
 | Deep-entity types and nested component names | [Types.abap](MPC_EXT/TYPES/Types.abap) | [§3](docs/Gateway-Development-Rules.md#3-model-mpc_ext) |
 | Single-entity read: converted keys, not found | [GetEntity.abap](DPC_EXT/METHODS/GetEntity.abap) | [§4](docs/Gateway-Development-Rules.md#4-data-provider-dpc_ext), [§5](docs/Gateway-Development-Rules.md#5-messages-and-exceptions) |
 | Entity-set read: `$filter`, `$inlinecount`, `$orderby`, `$top` / `$skip` | [GetEntitySet.abap](DPC_EXT/METHODS/GetEntitySet.abap), [RuntimeGetEntitySet.abap](DPC_EXT/METHODS/RuntimeGetEntitySet.abap) | [§4](docs/Gateway-Development-Rules.md#4-data-provider-dpc_ext), [§11](docs/Gateway-Development-Rules.md#11-performance) |
-| `$expand` of an entity and of a collection | [GetExpandedEntity.abap](DPC_EXT/METHODS/GetExpandedEntity.abap), [GetExpandedEntitySet.abap](DPC_EXT/METHODS/GetExpandedEntitySet.abap) | [§4](docs/Gateway-Development-Rules.md#4-data-provider-dpc_ext), [§11](docs/Gateway-Development-Rules.md#11-performance) |
+| `$expand` of an entity and of a collection, multi-level paths in `et_expanded_tech_clauses` | [GetExpandedEntity.abap](DPC_EXT/METHODS/GetExpandedEntity.abap), [GetExpandedEntitySet.abap](DPC_EXT/METHODS/GetExpandedEntitySet.abap) | [§4](docs/Gateway-Development-Rules.md#4-data-provider-dpc_ext), [§11](docs/Gateway-Development-Rules.md#11-performance) |
 | Create, update and delete | [CreateEntity.abap](DPC_EXT/METHODS/CreateEntity.abap), [UpdateEntity.abap](DPC_EXT/METHODS/UpdateEntity.abap), [DeleteEntity.abap](DPC_EXT/METHODS/DeleteEntity.abap) | [§4](docs/Gateway-Development-Rules.md#4-data-provider-dpc_ext), [§6](docs/Gateway-Development-Rules.md#6-transaction-sap-luw), [§7](docs/Gateway-Development-Rules.md#7-security) |
-| Deep create with a BAPI return-table check | [CreateDeepEntity.abap](DPC_EXT/METHODS/CreateDeepEntity.abap) | [§5](docs/Gateway-Development-Rules.md#5-messages-and-exceptions), [§6](docs/Gateway-Development-Rules.md#6-transaction-sap-luw) |
+| Deep create with a BAPI return-table check; header, items and details | [CreateDeepEntity.abap](DPC_EXT/METHODS/CreateDeepEntity.abap), [Types.abap](MPC_EXT/TYPES/Types.abap) | [§3](docs/Gateway-Development-Rules.md#3-model-mpc_ext), [§5](docs/Gateway-Development-Rules.md#5-messages-and-exceptions), [§6](docs/Gateway-Development-Rules.md#6-transaction-sap-luw) |
 | Function imports (`EXECUTE_ACTION`), `GET` vs `POST` | [ExecuteAction.abap](DPC_EXT/METHODS/ExecuteAction.abap) | [§3](docs/Gateway-Development-Rules.md#3-model-mpc_ext), [§7](docs/Gateway-Development-Rules.md#7-security) |
 | Media streams: upload, download, `$value` lists | [CreateStream.abap](DPC_EXT/METHODS/CreateStream.abap), [GetStream.abap](DPC_EXT/METHODS/GetStream.abap), [DocumentGetEntitySet.abap](DPC_EXT/METHODS/DocumentGetEntitySet.abap) | [§8](docs/Gateway-Development-Rules.md#8-media-streams) |
 | Message container; business vs technical exceptions | [Exception.abap](DPC_EXT/METHODS/Exception.abap) | [§5](docs/Gateway-Development-Rules.md#5-messages-and-exceptions) |
 | Transaction handling (SAP LUW): local and remote calls, changesets | [UpdateEntity.abap](DPC_EXT/METHODS/UpdateEntity.abap), [BATCH/README.md](BATCH/README.md) | [§6](docs/Gateway-Development-Rules.md#6-transaction-sap-luw) |
-| `$batch` and changesets | [BATCH/README.md](BATCH/README.md) | [§9](docs/Gateway-Development-Rules.md#9-batch) |
-| RFC destinations and the system alias | [Destination.abap](DESTINATION/Destination.abap) | [§10](docs/Gateway-Development-Rules.md#10-destinations-and-system-alias) |
+| `$batch` and changesets; `CHANGESET_BEGIN` / `PROCESS` / `END`, defer mode | [BATCH/README.md](BATCH/README.md), [Changeset.abap](BATCH/Changeset.abap) | [§6](docs/Gateway-Development-Rules.md#6-transaction-sap-luw), [§9](docs/Gateway-Development-Rules.md#9-batch) |
+| RFC destinations and the system alias; routing with `;o=`, `;mo`, default alias, trusted RFC | [DESTINATION/README.md](DESTINATION/README.md), [Destination.abap](DESTINATION/Destination.abap) | [§10](docs/Gateway-Development-Rules.md#10-destinations-and-system-alias) |
 | Caller identity and request metadata | [UserInfo.abap](SYSTEM/UserInfo.abap) | [§7](docs/Gateway-Development-Rules.md#7-security) |
 | Value helps: search helps and DDIC sources | [StandardSearchHelps.md](ODATA/StandardSearchHelps.md), [ValueHelpSources.md](ODATA/ValueHelpSources.md), [GetEntitySet.abap](DPC_EXT/METHODS/GetEntitySet.abap) | [§2](docs/Gateway-Development-Rules.md#2-naming), [§7](docs/Gateway-Development-Rules.md#7-security) |
 | Administration: registration, system alias, ICF node, metadata cache, versions, transport | [ADMINISTRATION/README.md](ADMINISTRATION/README.md) | [§2](docs/Gateway-Development-Rules.md#2-naming), [§7](docs/Gateway-Development-Rules.md#7-security), [§10](docs/Gateway-Development-Rules.md#10-destinations-and-system-alias) |
@@ -111,6 +111,7 @@ ADMINISTRATION/
 ai/
   AGENTS.md                  compact rule file, generated
 BATCH/
+  Changeset.abap             CHANGESET_BEGIN / _PROCESS / _END, defer mode
   README.md                  $batch multipart requests and changesets
 CLASSIC-GATEWAY-VS-MODERN-SERVICE-MODEL.md
 context7.json                Context7 configuration and rules
@@ -119,11 +120,13 @@ DATA_MODEL/
                              function imports, media resources
 DESTINATION/
   Destination.abap           RFC destination / system alias resolution
+  README.md                  system alias routing: ;o=, ;mo, default
+                             alias, trusted RFC vs technical user
 docs/
   Gateway-Development-Rules.md  binding coding rules, numbered
 DPC_EXT/
   METHODS/
-    CreateDeepEntity.abap    CREATE_DEEP_ENTITY + return-table check
+    CreateDeepEntity.abap    CREATE_DEEP_ENTITY, one and two levels
     CreateEntity.abap        CREATE_ENTITY (skeleton)
     CreateStream.abap        CREATE_STREAM - media upload
     DeleteEntity.abap        DELETE_ENTITY + LUW / authorization notes
@@ -170,13 +173,13 @@ LICENSE
 | 7 | [Generic `GET_ENTITYSET`](DPC_EXT/METHODS/RuntimeGetEntitySet.abap) | The generic runtime signature, and safe dynamic `$orderby` |
 | 8 | [`CREATE`](DPC_EXT/METHODS/CreateEntity.abap) · [`UPDATE`](DPC_EXT/METHODS/UpdateEntity.abap) · [`DELETE`](DPC_EXT/METHODS/DeleteEntity.abap) | Reading the payload, propagating messages, why the method never commits |
 | 9 | [`$expand`](DPC_EXT/METHODS/GetExpandedEntity.abap) · [collections](DPC_EXT/METHODS/GetExpandedEntitySet.abap) | Resolving expands yourself and declaring `et_expanded_tech_clauses` |
-| 10 | [Deep entity](DPC_EXT/METHODS/CreateDeepEntity.abap) · [types](MPC_EXT/TYPES/Types.abap) | Composite create, nested-component naming, cardinality |
+| 10 | [Deep entity](DPC_EXT/METHODS/CreateDeepEntity.abap) · [types](MPC_EXT/TYPES/Types.abap) | Composite create on one and two levels, nested-component naming, cardinality |
 | 11 | [Function imports](DPC_EXT/METHODS/ExecuteAction.abap) | `EXECUTE_ACTION`, parameter conversion, `GET` vs `POST` |
 | 12 | [Media streams](DPC_EXT/METHODS/CreateStream.abap) · [download](DPC_EXT/METHODS/GetStream.abap) · [list](DPC_EXT/METHODS/DocumentGetEntitySet.abap) | `$value`, Slug as untrusted metadata, MIME and Content-Disposition |
-| 13 | [Destinations](DESTINATION/Destination.abap) | System alias vs RFC destination, hub vs embedded, LUW consequences |
+| 13 | [Destinations](DESTINATION/Destination.abap) · [routing](DESTINATION/README.md) | System alias vs RFC destination, hub vs embedded, LUW consequences, routing among several aliases |
 | 14 | [Value helps](ODATA/StandardSearchHelps.md) · [sources](ODATA/ValueHelpSources.md) | Search helps and DDIC tables behind a value help |
 | 15 | [Request context](SYSTEM/UserInfo.abap) | Authenticated identity vs client-supplied request metadata |
-| 16 | [`$batch`](BATCH/README.md) | Multipart requests, changesets, and changeset atomicity |
+| 16 | [`$batch`](BATCH/README.md) · [changeset methods](BATCH/Changeset.abap) | Multipart requests, changesets, changeset atomicity, defer mode |
 | 17 | [Administration](ADMINISTRATION/README.md) | Registering and activating a service, system alias, ICF node, cache, transport |
 | 18 | [Troubleshooting](TROUBLESHOOTING/README.md) | From a symptom to its cause: error logs, traces, and the rule behind each fix |
 
@@ -223,7 +226,17 @@ Full reference with literal forms, escaping and encoding: [`ODATA/README.md`](OD
 | `/IWFND/GW_CLIENT` | Test OData requests directly against the Gateway hub, including `$batch` |
 | `/IWFND/ERROR_LOG` | Gateway hub error log |
 | `/IWBEP/ERROR_LOG` | Backend (BEP) error log |
+| `/IWFND/TRACES` | Configure the payload trace and the performance trace |
+| `SICF` | Activate the ICF node of the service and maintain its logon settings |
+| `ST22` | Short dumps of a request that ended with a runtime error |
+| `/IWFND/CACHE_CLEANUP` / `/IWBEP/CACHE_CLEANUP` | Clean the metadata cache on the hub / on the backend (see the note below) |
 | `SE11` / `SE24` | Verify DDIC search helps and `/IWBEP/*` interface signatures in your own release |
+
+> ⚠️ **VERSION-DEPENDENT: cache transactions.** `/IWFND/CACHE_CLEANUP` and
+> `/IWBEP/CACHE_CLEANUP` exist in the sandbox release used for this guide, but no SAP Help page
+> found for it names them. The documented way is the IMG activity or *Goto > Cleanup of Model
+> Cache* in `/IWFND/MAINT_SERVICE`; see [Administration](ADMINISTRATION/README.md#clean-up-the-metadata-cache).
+> [Troubleshooting](TROUBLESHOOTING/README.md) explains the error logs, traces and dumps.
 
 ## Transaction Handling (SAP LUW)
 
