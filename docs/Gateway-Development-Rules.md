@@ -30,7 +30,7 @@ Rule numbers stay stable, as described in [ABAPGuide Rule 0.4](https://github.co
 
 Rule examples show the point and nothing more, as in [ABAPGuide Rule 0.5](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#05-read-rule-examples-as-contextual-snippets). A `DPC_EXT` example is a method body. It assumes the generated classes `zcl_zsm_mpc` and `zcl_zsm_dpc`, their `ts_<entity>` types and the generated attributes such as `mo_context`. `zsm_t_` tables and `zcl_zsm_` classes are placeholders for your own objects.
 
-The cookbook files outside this document use the same placeholders. The prefixed names left in them are generated SEGW parameters and parameters of framework methods, which ABAPGuide Rule 2.4 keeps.
+The cookbook files outside this document use the same placeholders. The prefixed names left in them are generated SEGW parameters and parameters of framework methods, which ABAPGuide Rule 2.4 keeps. For brevity, the examples call function modules and SQL directly; production code wraps them in a `zcl_zsm_` class (4.2).
 
 ---
 
@@ -173,7 +173,7 @@ This is a team rule.
 
 A DPC that calls another system determines the RFC destination from the service's system alias. It never uses a constant, and never maps `sy-sysid` to a destination name. This is [ABAPGuide Rule 8.5](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#85-never-hard-code-credentials-hosts-or-destinations) applied to Gateway.
 
-The cookbook file [`../DESTINATION/Destination.abap`](../DESTINATION/Destination.abap) shows three examples:
+The cookbook file [`../DESTINATION/Destination.abap`](../DESTINATION/Destination.abap) shows three examples; only Example 2 is live code, Examples 1 and 3 are commented out as counter-examples:
 
 - Example 1 reads the Gateway configuration tables directly and names a service in code. It is an anti-pattern outside diagnostics. The tables are not a released API.
 - Example 3 derives the destination from `sy-sysid`. It is an anti-pattern under ABAPGuide Rule 8.5.
@@ -794,7 +794,8 @@ Cover at least what ABAP Unit cannot reach:
 |---|---|---|
 | Entity set with `$filter`, `$orderby`, `$top`, `$skip`, `$inlinecount` | correct page and count | 4.3, 11.1, 11.3 |
 | Entity set without `$top` | at most the maximum page size | 11.2 |
-| Missing key | HTTP 404 with a message of `zsm_msg` | 4.5, 5.1 |
+| Key that does not exist | HTTP 404 with a message of `zsm_msg` | 4.5, 5.1 |
+| Initial key | HTTP 400 with a message of `zsm_msg` | 5.1 |
 | User without authorization | error, no data | 7.1 |
 | Modifying request without CSRF token | HTTP 403 | 7.4 |
 | Changeset with a failing second operation | no change from the first operation | 6.1, 6.2 |
