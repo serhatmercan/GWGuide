@@ -116,4 +116,6 @@ The files for a topic, and the rule sections that govern it. Paths are relative 
 - RFC destinations and the system alias: DESTINATION/Destination.abap (rule section 10)
 - Caller identity and request metadata: SYSTEM/UserInfo.abap (rule section 7)
 - Value helps: search helps and DDIC sources: ODATA/StandardSearchHelps.md, ODATA/ValueHelpSources.md, DPC_EXT/METHODS/GetEntitySet.abap (rule sections 2, 7)
+- Administration: registration, system alias, ICF node, metadata cache, versions, transport: ADMINISTRATION/README.md (rule sections 2, 7, 10)
+- Troubleshooting: symptom, cause, tool and fix; error logs, traces, short dumps: TROUBLESHOOTING/README.md (rule sections 4, 5, 6)
 - Testing, quality gates and AI assistance: docs/Gateway-Development-Rules.md (rule sections 12, 13)
