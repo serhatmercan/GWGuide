@@ -286,9 +286,10 @@ labelled `VERSION-DEPENDENT` in the code, and framework classes that are not rel
   file states this in its header.
 - **Alternatives are never left both active.** Where two approaches are shown, one is live and
   the other is commented out, so nothing is sorted twice or appended twice.
-- **Identifiers are placeholders.** `ZSM*`, `zcl_zsm_*`, `zsm_t_*`, `ZSM_F_*` and the entity,
-  property and service names stand in for what your own SEGW project generates. They will not
-  exist in your system as-is.
+- **Identifiers are placeholders.** The project `ZSM`, the service `ZSM_SRV`, `zcl_zsm_*`,
+  `ZSM_FM_*`, `zsm_t_*`, `zsm_s_*`, `zsm_tt_*`, `zsm_e_*`, the message class `zsm_msg` and the
+  entity, property and service names stand in for what your own SEGW project generates. They
+  will not exist in your system as-is.
 - **Standard SAP objects are real.** Tables (`MARA`, `T001`, …), search helps (`H_T001`,
   `MAT0M`, `PM02`, …) and `/IWBEP/*` / `/IWFND/*` APIs are named accurately.
 - **Uncertainty is labelled, not guessed.** Release-specific signatures and behaviours carry a
