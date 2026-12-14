@@ -9,9 +9,8 @@
 *&   - several are deliberately named xxxset_get_entityset, because each
 *&     is an alternative implementation of the SAME generated method
 *&   - pick ONE approach per entity set
-*&   - identifiers (zcl_zsm_*, zcl_zsm_property_mapper, range_t_matnr,
-*&     ...) are placeholders for the artefacts your SEGW project
-*&     generated
+*&   - identifiers (zcl_zsm_*, range_t_matnr, ...) are placeholders for
+*&     the artefacts your SEGW project generated
 *&   - helper objects (mo_context, lo_dp_facade) come from the generated
 *&     DPC class
 *&
