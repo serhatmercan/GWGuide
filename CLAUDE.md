@@ -59,7 +59,7 @@ cite rules by number.
   each with a bold lead and one idea.
 - Code warnings are upper-case banners:
   `" <-- BUSINESS AUTHORIZATION CHECK BELONGS HERE.`,
-  `" <-- WRITE unexpected_error TO THE APPLICATION LOG HERE.` and
+  `" <-- WRITE <variable> TO THE APPLICATION LOG HERE.` and
   `" STANDALONE REQUEST ONLY - DO NOT COPY INTO CHANGESET PROCESSING`.
   A counter-example is commented out under `" WRONG - DO NOT COPY.`
 
