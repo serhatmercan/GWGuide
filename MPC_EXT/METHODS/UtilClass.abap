@@ -12,20 +12,23 @@
 *& See Define.abap for how it is called.
 *&
 *& EXCEPTION STRATEGY - FAIL LOUD
-*& Every method propagates /IWBEP/CX_MGW_MED_EXCEPTION instead of
-*& swallowing it. A MED exception means a modelling name does not exist -
-*& a typo in an entity, property or action name. Swallowing it produces a
-*& service that ACTIVATES SUCCESSFULLY with silently incomplete metadata,
-*& and the failure only surfaces much later as "the value help doesn't
-*& appear" or "the field isn't filterable", with nothing pointing at
-*& DEFINE. Let DEFINE decide how to handle it - see Define.abap.
+*& No method catches /IWBEP/CX_MGW_MED_EXCEPTION. The methods that can
+*& raise it declare it with RAISING and let it propagate; add_value_help
+*& works on the vocabulary model and declares no exception. A MED
+*& exception means a modelling name does not exist - a typo in an
+*& entity, property or function import name. Swallowing it produces a
+*& service that ACTIVATES SUCCESSFULLY with silently incomplete
+*& metadata, and the failure only surfaces much later as "the value help
+*& doesn't appear" or "the field isn't filterable", with nothing
+*& pointing at DEFINE. Let DEFINE decide how to handle it - see
+*& Define.abap.
 *&
 *& All working variables are method-local on purpose: shared instance
 *& attributes used as scratch space make each method depend on what ran
 *& before it, and can silently annotate the wrong entity.
 *&
 *& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14,
-*&              carrier zcl_zsm_mpc_util
+*&              activated as class zcl_zsm_mpc_util
 *&---------------------------------------------------------------------
 
 CLASS zcl_zsm_mpc_util DEFINITION
@@ -36,8 +39,7 @@ CLASS zcl_zsm_mpc_util DEFINITION
 
     METHODS constructor
       IMPORTING model            TYPE REF TO /iwbep/if_mgw_odata_model
-                vocabulary_model TYPE REF TO /iwbep/if_mgw_vocan_model
-                service_name     TYPE string OPTIONAL.
+                vocabulary_model TYPE REF TO /iwbep/if_mgw_vocan_model.
 
     "! Vocabulary annotation com.sap.vocabularies.Common.v1.ValueList.
     "! @parameter annotation_target | <Namespace>.<EntityType>/<Property>
@@ -132,8 +134,9 @@ CLASS zcl_zsm_mpc_util DEFINITION
                 property    TYPE /iwbep/med_external_name
       RAISING   /iwbep/cx_mgw_med_exception.
 
-    "! sap:required-in-filter='true' - the client must supply this filter.
-    "! Useful to stop an unbounded read of a large table.
+    "! sap:required-in-filter='true' - tells the consumer in $metadata
+    "! that this filter is expected. It is a hint, not a server-side
+    "! guard: the DPC must still bound the read (GW Rule 11.2).
     METHODS set_required_filter
       IMPORTING entity_name TYPE /iwbep/med_external_name
                 property    TYPE /iwbep/med_external_name
@@ -141,7 +144,7 @@ CLASS zcl_zsm_mpc_util DEFINITION
 
     "! sap:applicable-path - the named property decides at runtime whether
     "! the function import is offered.
-    METHODS set_function_import_triggable
+    METHODS set_applicable_path
       IMPORTING function_import TYPE /iwbep/med_external_name
                 property        TYPE /iwbep/med_annotation_value
       RAISING   /iwbep/cx_mgw_med_exception.
@@ -239,7 +242,6 @@ CLASS zcl_zsm_mpc_util DEFINITION
 
     DATA odata_model                 TYPE REF TO /iwbep/if_mgw_odata_model.
     DATA vocabulary_annotation_model TYPE REF TO /iwbep/if_mgw_vocan_model.
-    DATA service_technical_name      TYPE string.
 
     "! Convenience: fetch a property reference in one step.
     METHODS get_property
@@ -263,7 +265,6 @@ CLASS zcl_zsm_mpc_util IMPLEMENTATION.
   METHOD constructor.
     odata_model                 = model.
     vocabulary_annotation_model = vocabulary_model.
-    service_technical_name      = service_name.
   ENDMETHOD.
 
 
@@ -383,6 +384,12 @@ CLASS zcl_zsm_mpc_util IMPLEMENTATION.
 
 
   METHOD set_drop_down_list.
+    " Sets BOTH places on purpose: the property that consumes the value
+    " help is flagged as a fixed-value list, and the value-help entity
+    " set carries the fixed-values semantics. Define.abap Example 2 shows
+    " the two calls separately. Check which of them your consumer
+    " evaluates [verify in your system].
+
     " Property level: the value list is a fixed set.
     get_property( entity_name = entity_name
                   property    = property
@@ -438,7 +445,7 @@ CLASS zcl_zsm_mpc_util IMPLEMENTATION.
   ENDMETHOD.
 
 
-  METHOD set_function_import_triggable.
+  METHOD set_applicable_path.
     odata_model->get_action( iv_action_name = function_import
                 )->/iwbep/if_mgw_odata_annotatabl~create_annotation( sap_namespace
                 )->add( iv_key   = applicable_path
