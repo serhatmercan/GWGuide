@@ -217,7 +217,7 @@
 
     LOOP AT request_filter->get_filter_select_options( ) ASSIGNING FIELD-SYMBOL(<select_option>).
       CASE <select_option>-property.
-        WHEN 'Uname'.
+        WHEN 'UserName'.
           request_filter->convert_select_option( EXPORTING is_select_option = <select_option>
                                                  IMPORTING et_select_option = user_range ).
       ENDCASE.
@@ -401,7 +401,7 @@
 
     LOOP AT request_filter->get_filter_select_options( ) ASSIGNING FIELD-SYMBOL(<select_option>).
       CASE <select_option>-property.
-        WHEN 'Pernr'.
+        WHEN 'PersonnelNumber'.
           request_filter->convert_select_option( EXPORTING is_select_option = <select_option>
                                                  IMPORTING et_select_option = personnel_number_range ).
 

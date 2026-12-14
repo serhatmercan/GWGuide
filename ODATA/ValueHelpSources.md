@@ -15,18 +15,20 @@ All entries are **standard SAP** fields and tables.
 
 ## How to use an entry
 
-Take `Matkl` (material group) as an example: values live in `T023`, descriptions in `T023T`.
+Take the material group (`Matkl` / `Wgbez` in the table below) as an example: values live in
+`T023`, descriptions in `T023T`.
 
-1. Model a `MaterialGroupVHSet` entity set with `Matkl` and `Wgbez` properties.
+1. Model a `MaterialGroupVHSet` entity set with the properties `MaterialGroup` (from `MATKL`)
+   and `MaterialGroupText` (from `WGBEZ`).
 2. Read `T023` joined to `T023T` (on `SPRAS = sy-langu`) in its `GET_ENTITYSET`.
 3. Bind it in `MPC_EXT` — see `add_value_help( )` in
    [`../MPC_EXT/METHODS/UtilClass.abap`](../MPC_EXT/METHODS/UtilClass.abap):
 
 ```abap
-mpc_util->add_value_help( annotation_target = 'ZSM_SRV.Header/Matkl'
+mpc_util->add_value_help( annotation_target = 'ZSM_SRV.Header/MaterialGroup'
                           entity_set_name   = 'MaterialGroupVHSet'
-                          key_property      = 'Matkl'
-                          text_property     = 'Wgbez' ).
+                          key_property      = 'MaterialGroup'
+                          text_property     = 'MaterialGroupText' ).
 ```
 
 For small, stable domains prefer a fixed-value dropdown instead — `set_drop_down_list( )` /
