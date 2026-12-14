@@ -19,12 +19,13 @@
 *& local call needs no commit. A function module called WITH a destination
 *& runs in its own LUW on the target system and is committed on that
 *& destination - in a standalone request only, after the E/A/X check (GW
-*& Rules 5.4, 6.4). Example 2 therefore commits on the remote branch
-*& only. See the root README, "Transaction Handling (SAP LUW)".
+*& Rules 5.4, 6.4). Example 2 therefore commits, or rolls back after a
+*& failure, on the remote branch only. See the root README, "Transaction
+*& Handling (SAP LUW)".
 *&
 *& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14
-*&   Example 1  activated, carrier zcl_zsm_dpc_update_skeleton
-*&   Example 2  activated after a fix, carrier zcl_zsm_dpc_update_rfc
+*&   Example 1  activated, carrier zcl_zsm_dpc_7b_b
+*&   Example 2  activated, carrier zcl_zsm_dpc_7b_a
 *&---------------------------------------------------------------------
 
 *&---------------------------------------------------------------------
@@ -58,8 +59,10 @@
 
     " Keys arrive separately from the payload and carry the conversion exit
     " already applied when read through get_converted_keys( ).
-    DATA keys TYPE zcl_zsm_mpc=>ts_keys.
+    DATA keys TYPE zcl_zsm_mpc=>ts_header.
     io_tech_request_context->get_converted_keys( IMPORTING es_key_values = keys ).
+
+    " <-- BUSINESS AUTHORIZATION CHECK BELONGS HERE.
 
     " <-- perform the actual update here, then check E / A / X as in
     "     example 2. Nothing is written in this skeleton.
@@ -88,8 +91,8 @@
 
     CONSTANTS function_module TYPE tfdir-funcname VALUE 'ZSM_FM_UPDATE_HEADER'.
 
-    DATA entity        TYPE zcl_zsm_mpc=>ts_main.
-    DATA keys          TYPE zcl_zsm_mpc=>ts_keys.
+    DATA entity        TYPE zcl_zsm_mpc=>ts_header.
+    DATA keys          TYPE zcl_zsm_mpc=>ts_header.
     DATA bapi_messages TYPE bapiret2_t.
     " MESSAGE in EXCEPTIONS needs a character-like field (c, n, d, t);
     " a string is rejected by the syntax check.
@@ -124,10 +127,16 @@
     "    why that matters.
     "    An initial/NONE destination means embedded deployment: hub and
     "    backend are the same system, so call locally.
+    "    VERSION-DEPENDENT: destination lookup.
+    "    NOT A RELEASED API - verify in your system.
+    "    /IWBEP/CL_SB_GEN_DPC_RT_UTIL (GW Rule 10.1).
     " ---------------------------------------------------------------
     DATA(data_provider_facade) = /iwbep/if_mgw_conv_srv_runtime~get_dp_facade( ).
     DATA(rfc_destination)      = /iwbep/cl_sb_gen_dpc_rt_util=>get_rfc_destination( io_dp_facade = data_provider_facade ).
 
+    " <-- BUSINESS AUTHORIZATION CHECK BELONGS HERE.
+    "     For a remote call: before the call, in this system (GW Rule
+    "     10.2).
     IF rfc_destination IS INITIAL OR rfc_destination = 'NONE'.
       " Local call - shares the caller's LUW.
       TRY.
@@ -194,6 +203,23 @@
     IF line_exists( bapi_messages[ type = 'E' ] )
     OR line_exists( bapi_messages[ type = 'A' ] )
     OR line_exists( bapi_messages[ type = 'X' ] ).
+      " The remote call ran in its own LUW on the target system: roll it
+      " back THERE before raising (GW Rule 6.4, ABAPGuide Rule 7.11). The
+      " generated helper interface offers commit_work( ) but no rollback,
+      " so the BAPI is called directly. The local branch needs nothing:
+      " the framework does not commit a failed request (GW Rule 6.3).
+      IF rfc_destination IS NOT INITIAL AND rfc_destination <> 'NONE'.
+        CALL FUNCTION 'BAPI_TRANSACTION_ROLLBACK'
+          DESTINATION rfc_destination
+          EXCEPTIONS system_failure        = 1000 MESSAGE error_text
+                     communication_failure = 1001 MESSAGE error_text
+                     OTHERS                = 1002.
+
+        IF sy-subrc <> 0.
+          " <-- WRITE error_text TO THE APPLICATION LOG HERE.
+        ENDIF.
+      ENDIF.
+
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
                               message_container = messages
                               http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
