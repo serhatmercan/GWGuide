@@ -30,7 +30,7 @@ Rule numbers stay stable, as described in [ABAPGuide Rule 0.4](https://github.co
 
 Rule examples show the point and nothing more, as in [ABAPGuide Rule 0.5](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#05-read-rule-examples-as-contextual-snippets). A `DPC_EXT` example is a method body. It assumes the generated classes `zcl_zsm_mpc` and `zcl_zsm_dpc`, their `ts_<entity>` types and the generated attributes such as `mo_context`. `zsm_t_` tables and `zcl_zsm_` classes are placeholders for your own objects.
 
-The cookbook files outside this document still use older names and prefixes. They are aligned with these rules in a planned pass.
+The cookbook files outside this document use the same placeholders. The prefixed names left in them are generated SEGW parameters and parameters of framework methods, which ABAPGuide Rule 2.4 keeps.
 
 ---
 
