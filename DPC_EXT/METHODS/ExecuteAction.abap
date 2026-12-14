@@ -34,6 +34,11 @@
 *& authorize the operation the function import performs. Enforce the
 *& application's own authorization before acting. No authorization object
 *& is invented in this repository.
+*&
+*& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14
+*&   Example 1  activated, carrier zcl_zsm_dpc_action_fm
+*&   Example 2  syntax-checked only (carrier zcl_zsm_dpc_action_read;
+*&              placeholder zcl_zsm_material_checker not created)
 *&---------------------------------------------------------------------
 
 
@@ -72,8 +77,10 @@
     "    relationship that get_converted_keys( ) has to get_keys( ).
     "    Prefer it over get_parameters( ), which returns raw external
     "    values you would have to convert yourself.
+    "    SEGW names the generated parameter type ts_<function import>,
+    "    with no _params suffix: GetResult -> ts_getresult.
     " ---------------------------------------------------------------
-    DATA input_parameters TYPE zcl_zsm_mpc_ext=>ts_getresult_params.
+    DATA input_parameters TYPE zcl_zsm_mpc_ext=>ts_getresult.
 
     io_tech_request_context->get_converted_parameters( IMPORTING es_parameter_values = input_parameters ).
 
@@ -163,7 +170,8 @@
                               http_status_code  = /iwbep/cx_mgw_tech_exception=>gcs_http_status_codes-not_implemented ).
     ENDIF.
 
-    DATA input_parameters TYPE zcl_zsm_mpc_ext=>ts_checkmaterial_params.
+    " Generated parameter type ts_<function import>, no _params suffix.
+    DATA input_parameters TYPE zcl_zsm_mpc_ext=>ts_checkmaterial.
 
     io_tech_request_context->get_converted_parameters( IMPORTING es_parameter_values = input_parameters ).
 
