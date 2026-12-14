@@ -40,7 +40,7 @@
 
   METHOD /iwbep/if_mgw_appl_srv_runtime~get_entityset.
 
-    FIELD-SYMBOLS <lt_entityset> TYPE STANDARD TABLE.
+    FIELD-SYMBOLS <entities> TYPE STANDARD TABLE.
 
     " ---------------------------------------------------------------
     " 1) Delegate to the generated implementation.
@@ -72,9 +72,9 @@
     "    overwrites sy-subrc, so a later "IF sy-subrc = 0" would be testing
     "    something else entirely.
     " ---------------------------------------------------------------
-    ASSIGN er_entityset->* TO <lt_entityset>.
+    ASSIGN er_entityset->* TO <entities>.
 
-    IF NOT <lt_entityset> IS ASSIGNED.
+    IF NOT <entities> IS ASSIGNED.
       RETURN.
     ENDIF.
 
@@ -86,7 +86,7 @@
     " 3) Apply $orderby.
     "
     "    CAVEAT, and it applies to all three variants below: super has
-    "    already applied paging, so <lt_entityset> holds only the CURRENT
+    "    already applied paging, so <entities> holds only the CURRENT
     "    PAGE. Sorting it here is a PAGE-LOCAL sort - correct-looking on
     "    page 1 and wrong on every later page. Use this only when the
     "    result set is known to be unpaged or small enough to be returned
@@ -103,48 +103,48 @@
     " Simplest, and it maps OData property names for you where the model
     " already matches the ABAP component names.
     /iwbep/cl_mgw_data_util=>orderby( EXPORTING it_order = it_order
-                                      CHANGING  ct_data  = <lt_entityset> ).
+                                      CHANGING  ct_data  = <entities> ).
 
     " --- Variant B: dynamic SORT with a validated allow-list -------
     " Use when you need SORT semantics the utility does not give you.
     " The allow-list is mandatory: $orderby is client-controlled, and a
     " property name that is not a real component makes a dynamic SORT dump.
-*    DATA(lt_sort_map) = VALUE ty_t_sort_map(
+*    DATA(sort_map) = VALUE ty_t_sort_map(
 *        ( property = 'OrderNo'   field = 'ORDER_NO' )
 *        ( property = 'CreatedOn' field = 'ERDAT'    ) ).
 *
-*    DATA lt_sortorder TYPE abap_sortorder_tab.
+*    DATA sort_order TYPE abap_sortorder_tab.
 *
-*    LOOP AT it_order ASSIGNING FIELD-SYMBOL(<ls_order>).
-*      DATA(lv_field) = VALUE fieldname( lt_sort_map[ property = <ls_order>-property ]-field OPTIONAL ).
+*    LOOP AT it_order ASSIGNING FIELD-SYMBOL(<order_item>).
+*      DATA(sort_field) = VALUE fieldname( sort_map[ property = <order_item>-property ]-field OPTIONAL ).
 *
-*      IF lv_field IS INITIAL.
+*      IF sort_field IS INITIAL.
 *        CONTINUE.                      " unknown / non-sortable property
 *      ENDIF.
 *
-*      APPEND VALUE #( name       = lv_field
-*                      descending = xsdbool( <ls_order>-order = 'desc' ) ) TO lt_sortorder.
+*      APPEND VALUE #( name       = sort_field
+*                      descending = xsdbool( <order_item>-order = 'desc' ) ) TO sort_order.
 *    ENDLOOP.
 *
-*    IF lt_sortorder IS NOT INITIAL.
-*      SORT <lt_entityset> BY (lt_sortorder).
+*    IF sort_order IS NOT INITIAL.
+*      SORT <entities> BY (sort_order).
 *    ENDIF.
 
     " --- Variant C: map property names, then use the utility -------
     " Same allow-list rule. Never mutate it_order itself - it is an
     " IMPORTING parameter; build a local copy.
-*    DATA(lt_order) = VALUE /iwbep/t_mgw_sorting_order( ).
+*    DATA(mapped_order) = VALUE /iwbep/t_mgw_sorting_order( ).
 *
-*    LOOP AT it_order ASSIGNING FIELD-SYMBOL(<ls_src_order>).
-*      DATA(lv_mapped) = VALUE fieldname( lt_sort_map[ property = <ls_src_order>-property ]-field OPTIONAL ).
+*    LOOP AT it_order ASSIGNING FIELD-SYMBOL(<source_order_item>).
+*      DATA(mapped_field) = VALUE fieldname( sort_map[ property = <source_order_item>-property ]-field OPTIONAL ).
 *
-*      IF lv_mapped IS NOT INITIAL.
-*        APPEND VALUE #( property = CONV #( lv_mapped )
-*                        order    = <ls_src_order>-order ) TO lt_order.
+*      IF mapped_field IS NOT INITIAL.
+*        APPEND VALUE #( property = CONV #( mapped_field )
+*                        order    = <source_order_item>-order ) TO mapped_order.
 *      ENDIF.
 *    ENDLOOP.
 *
-*    /iwbep/cl_mgw_data_util=>orderby( EXPORTING it_order = lt_order
-*                                      CHANGING  ct_data  = <lt_entityset> ).
+*    /iwbep/cl_mgw_data_util=>orderby( EXPORTING it_order = mapped_order
+*                                      CHANGING  ct_data  = <entities> ).
 
   ENDMETHOD.
