@@ -24,25 +24,25 @@
 
   METHOD /iwbep/if_mgw_appl_srv_runtime~get_stream.
 
-    CONSTANTS lc_default_mime TYPE string VALUE 'application/octet-stream'.
+    CONSTANTS default_mime_type TYPE string VALUE 'application/octet-stream'.
 
-    DATA lt_documents TYPE STANDARD TABLE OF zsm_s_document_content WITH DEFAULT KEY.
-    DATA ls_stream    TYPE ty_s_media_resource.
+    DATA documents TYPE STANDARD TABLE OF zsm_s_document_content WITH DEFAULT KEY.
+    DATA stream    TYPE ty_s_media_resource.
 
-    DATA(lo_message_container) = mo_context->get_message_container( ).
+    DATA(messages) = mo_context->get_message_container( ).
 
     " An entity without a stream is an operation the service does not
     " offer: answer 501, as the framework does (GW Rule 4.1).
     IF io_tech_request_context->get_entity_type_name( ) <> 'Document'.
       " zsm_msg 004: Operation &1 is not supported for entity &2
-      lo_message_container->add_message( iv_msg_type   = 'E'
-                                         iv_msg_id     = 'ZSM_MSG'
-                                         iv_msg_number = '004'
-                                         iv_msg_v1     = 'GET_STREAM'
-                                         iv_msg_v2     = CONV #( io_tech_request_context->get_entity_type_name( ) ) ).
+      messages->add_message( iv_msg_type   = 'E'
+                             iv_msg_id     = 'ZSM_MSG'
+                             iv_msg_number = '004'
+                             iv_msg_v1     = 'GET_STREAM'
+                             iv_msg_v2     = CONV #( io_tech_request_context->get_entity_type_name( ) ) ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_tech_exception(
-                              message_container = lo_message_container
+                              message_container = messages
                               http_status_code  = /iwbep/cx_mgw_tech_exception=>gcs_http_status_codes-not_implemented ).
     ENDIF.
 
@@ -51,35 +51,36 @@
     "    in the INTERNAL format, conversion exit already applied. It is
     "    still untrusted input - see step 2.
     " ---------------------------------------------------------------
-    DATA ls_keys TYPE zcl_zsm_mpc=>ts_document.
+    DATA keys TYPE zcl_zsm_mpc=>ts_document.
 
-    io_tech_request_context->get_converted_keys( IMPORTING es_key_values = ls_keys ).
+    io_tech_request_context->get_converted_keys( IMPORTING es_key_values = keys ).
 
-    DATA(lv_document_id) = CONV doknr( ls_keys-document_id ).
+    DATA(requested_document_id) = CONV doknr( keys-document_id ).
 
-    IF lv_document_id IS INITIAL.
+    IF requested_document_id IS INITIAL.
       " zsm_msg 002: Key &1 is missing in the request
-      lo_message_container->add_message( iv_msg_type   = 'E'
-                                         iv_msg_id     = 'ZSM_MSG'
-                                         iv_msg_number = '002'
-                                         iv_msg_v1     = 'DocumentID' ).
+      messages->add_message( iv_msg_type   = 'E'
+                             iv_msg_id     = 'ZSM_MSG'
+                             iv_msg_number = '002'
+                             iv_msg_v1     = 'DocumentID' ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container
+                              message_container = messages
                               http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
     ENDIF.
 
     " ---------------------------------------------------------------
-    " 2) <-- BUSINESS AUTHORIZATION CHECK FOR lv_document_id BELONGS HERE.
-    "        This is the line that prevents key enumeration.
+    " 2) <-- BUSINESS AUTHORIZATION CHECK BELONGS HERE.
+    "        Check requested_document_id. This is the line that prevents
+    "        key enumeration.
     " ---------------------------------------------------------------
 
     " ---------------------------------------------------------------
     " 3) Read the content.
     " ---------------------------------------------------------------
     CALL FUNCTION 'ZSM_FM_READ_DOCUMENT'
-      EXPORTING iv_document_id = lv_document_id
-      IMPORTING et_dms_data    = lt_documents.
+      EXPORTING document_id = requested_document_id
+      IMPORTING documents   = documents.
 
     " ---------------------------------------------------------------
     " 4) Not found -> OData V2 expects 404, not an empty HTTP 200.
@@ -87,25 +88,25 @@
     "    404: the business exception has no default HTTP status (GW Rules
     "    4.5, 5.1).
     " ---------------------------------------------------------------
-    IF NOT line_exists( lt_documents[ 1 ] ).
+    IF NOT line_exists( documents[ 1 ] ).
       " zsm_msg 001: Entry with key &1 not found
-      lo_message_container->add_message( iv_msg_type   = 'E'
-                                         iv_msg_id     = 'ZSM_MSG'
-                                         iv_msg_number = '001'
-                                         iv_msg_v1     = CONV #( lv_document_id ) ).
+      messages->add_message( iv_msg_type   = 'E'
+                             iv_msg_id     = 'ZSM_MSG'
+                             iv_msg_number = '001'
+                             iv_msg_v1     = CONV #( requested_document_id ) ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container
+                              message_container = messages
                               http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-not_found ).
     ENDIF.
 
-    DATA(ls_document) = lt_documents[ 1 ].
+    DATA(document) = documents[ 1 ].
 
-    DATA(lv_content)   = ls_document-file_content.
-    DATA(lv_file_name) = CONV string( ls_document-file_name ).
-    DATA(lv_mime_type) = COND string( WHEN ls_document-mime_type IS NOT INITIAL
-                                      THEN CONV string( ls_document-mime_type )
-                                      ELSE lc_default_mime ).
+    DATA(content)            = document-file_content.
+    DATA(download_file_name) = CONV string( document-file_name ).
+    DATA(content_type)       = COND string( WHEN document-mime_type IS NOT INITIAL
+                                            THEN CONV string( document-mime_type )
+                                            ELSE default_mime_type ).
 
     " ---------------------------------------------------------------
     " 5) OPTIONAL: PDF metadata stamping via Adobe Document Services.
@@ -115,34 +116,34 @@
     "    Exceptions are NOT swallowed: a failed stamping must not silently
     "    serve a half-processed file as HTTP 200.
     " ---------------------------------------------------------------
-    IF lv_mime_type = 'application/pdf'.
+    IF content_type = 'application/pdf'.
       TRY.
-          DATA(lo_pdf_object) = NEW cl_fp_pdf_object( connection = 'ADS' ).
+          DATA(pdf_object) = NEW cl_fp_pdf_object( connection = 'ADS' ).
 
-          lo_pdf_object->set_document( pdfdata = lv_content ).
-          lo_pdf_object->set_metadata( metadata = VALUE sfpmetadata( title = CONV #( lv_document_id ) ) ).
-          lo_pdf_object->execute( ).
-          lo_pdf_object->get_document( IMPORTING pdfdata = lv_content ).
+          pdf_object->set_document( pdfdata = content ).
+          pdf_object->set_metadata( metadata = VALUE sfpmetadata( title = CONV #( requested_document_id ) ) ).
+          pdf_object->execute( ).
+          pdf_object->get_document( IMPORTING pdfdata = content ).
 
         CATCH cx_fp_runtime_internal
               cx_fp_runtime_system
-              cx_fp_runtime_usage INTO DATA(lx_fp).
+              cx_fp_runtime_usage INTO DATA(form_error).
 
           " Infrastructure failure -> technical exception (5xx-class), not
           " a business error. The internal text goes to the log, not into
-          " the response: lx_fp is NOT passed as previous, because the
+          " the response: form_error is NOT passed as previous, because the
           " framework would put its text and class name into the error
           " details (GW Rule 5.5).
-          " <-- WRITE lx_fp TO THE APPLICATION LOG HERE.
+          " <-- WRITE form_error TO THE APPLICATION LOG HERE.
           "     ABAPGuide Rule 8.8; ABAPGuide 18-Debugging/README.md,
           "     "Application Log (BAL)".
           " zsm_msg 010: The request could not be processed. Please contact support.
-          lo_message_container->add_message( iv_msg_type   = 'E'
-                                             iv_msg_id     = 'ZSM_MSG'
-                                             iv_msg_number = '010' ).
+          messages->add_message( iv_msg_type   = 'E'
+                                 iv_msg_id     = 'ZSM_MSG'
+                                 iv_msg_number = '010' ).
 
           RAISE EXCEPTION NEW /iwbep/cx_mgw_tech_exception(
-                                  message_container = lo_message_container ).
+                                  message_container = messages ).
       ENDTRY.
     ENDIF.
 
@@ -159,15 +160,15 @@
     "    not implemented here, because correct behaviour across clients
     "    would need verification on a real system.
     " ---------------------------------------------------------------
-    REPLACE ALL OCCURRENCES OF REGEX `[\\/:*?"<>|\r\n\t]` IN lv_file_name WITH ``.
-    CONDENSE lv_file_name.
+    REPLACE ALL OCCURRENCES OF REGEX `[\\/:*?"<>|\r\n\t]` IN download_file_name WITH ``.
+    CONDENSE download_file_name.
 
-    IF lv_file_name IS INITIAL.
-      lv_file_name = |{ lv_document_id }|.
+    IF download_file_name IS INITIAL.
+      download_file_name = |{ requested_document_id }|.
     ENDIF.
 
     set_header( VALUE #( name  = 'Content-Disposition'
-                         value = |attachment; filename="{ lv_file_name }"| ) ).
+                         value = |attachment; filename="{ download_file_name }"| ) ).
 
     " ---------------------------------------------------------------
     " 7) Return the stream. The MIME type here becomes the response
@@ -177,10 +178,10 @@
     "    the type used here; check which type the generated DPC/MPC of
     "    your service provides.
     " ---------------------------------------------------------------
-    ls_stream = VALUE #( mime_type = lv_mime_type
-                         value     = lv_content ).
+    stream = VALUE #( mime_type = content_type
+                      value     = content ).
 
-    copy_data_to_ref( EXPORTING is_data = ls_stream
+    copy_data_to_ref( EXPORTING is_data = stream
                       CHANGING  cr_data = er_stream ).
 
   ENDMETHOD.
