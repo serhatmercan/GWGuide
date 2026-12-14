@@ -25,6 +25,13 @@
 *& service still activates, and the metadata is quietly incomplete. The
 *& failure then surfaces much later as "the value help doesn't appear",
 *& with nothing pointing back at DEFINE.
+*&
+*& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14, each
+*&              example as DEFINE of a carrier class inheriting from
+*&              /iwbep/cl_mgw_push_abs_model:
+*&              Example 1 zcl_zsm_mpc_define_minimal
+*&              Example 2 zcl_zsm_mpc_define_direct
+*&              Example 3 zcl_zsm_mpc_define_util
 *&---------------------------------------------------------------------
 
 
