@@ -37,27 +37,27 @@
 
   METHOD /iwbep/if_mgw_appl_srv_runtime~create_stream.
 
-    CONSTANTS lc_max_filename_len TYPE i VALUE 128.
+    CONSTANTS max_file_name_length TYPE i VALUE 128.
 
-    DATA lt_data   TYPE zsm_tt_document.
-    DATA lt_return TYPE bapiret2_t.
-    DATA ls_data   TYPE zcl_zsm_mpc=>ts_data.
+    DATA new_documents    TYPE zsm_tt_document.
+    DATA bapi_messages    TYPE bapiret2_t.
+    DATA created_document TYPE zcl_zsm_mpc=>ts_data.
 
-    DATA(lo_message_container) = mo_context->get_message_container( ).
+    DATA(messages) = mo_context->get_message_container( ).
 
     IF iv_entity_name <> 'Document'.
       " An unsupported stream target must not return an empty HTTP 201.
       " It is an operation the service does not offer: answer 501, as the
       " framework does (GW Rule 4.1).
       " zsm_msg 004: Operation &1 is not supported for entity &2
-      lo_message_container->add_message( iv_msg_type   = 'E'
-                                         iv_msg_id     = 'ZSM_MSG'
-                                         iv_msg_number = '004'
-                                         iv_msg_v1     = 'CREATE_STREAM'
-                                         iv_msg_v2     = CONV #( iv_entity_name ) ).
+      messages->add_message( iv_msg_type   = 'E'
+                             iv_msg_id     = 'ZSM_MSG'
+                             iv_msg_number = '004'
+                             iv_msg_v1     = 'CREATE_STREAM'
+                             iv_msg_v2     = CONV #( iv_entity_name ) ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_tech_exception(
-                              message_container = lo_message_container
+                              message_container = messages
                               http_status_code  = /iwbep/cx_mgw_tech_exception=>gcs_http_status_codes-not_implemented ).
     ENDIF.
 
@@ -69,26 +69,26 @@
     "    VERSION-DEPENDENT: get_converted_source_keys( ) - check the
     "    interface of io_tech_request_context in your system.
     " ---------------------------------------------------------------
-    DATA ls_source_keys TYPE zcl_zsm_mpc=>ts_header.
+    DATA source_keys TYPE zcl_zsm_mpc=>ts_header.
 
-    io_tech_request_context->get_converted_source_keys( IMPORTING es_key_values = ls_source_keys ).
+    io_tech_request_context->get_converted_source_keys( IMPORTING es_key_values = source_keys ).
 
-    DATA(lv_key) = CONV zsm_e_header_key( ls_source_keys-key ).
+    DATA(header_key) = CONV zsm_e_header_key( source_keys-key ).
 
-    IF lv_key IS INITIAL.
+    IF header_key IS INITIAL.
       " zsm_msg 002: Key &1 is missing in the request
-      lo_message_container->add_message( iv_msg_type   = 'E'
-                                         iv_msg_id     = 'ZSM_MSG'
-                                         iv_msg_number = '002'
-                                         iv_msg_v1     = 'Key' ).
+      messages->add_message( iv_msg_type   = 'E'
+                             iv_msg_id     = 'ZSM_MSG'
+                             iv_msg_number = '002'
+                             iv_msg_v1     = 'Key' ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container
+                              message_container = messages
                               http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
     ENDIF.
 
     " ---------------------------------------------------------------
-    " 2) <-- BUSINESS AUTHORIZATION CHECK FOR lv_key BELONGS HERE.
+    " 2) <-- BUSINESS AUTHORIZATION CHECK FOR header_key BELONGS HERE.
     " ---------------------------------------------------------------
 
     " ---------------------------------------------------------------
@@ -98,28 +98,28 @@
     "    length. The name is persisted and is echoed back in a
     "    Content-Disposition header by GET_STREAM.
     " ---------------------------------------------------------------
-    DATA(lv_file_name) = CONV string( iv_slug ).
+    DATA(upload_file_name) = CONV string( iv_slug ).
 
-    REPLACE ALL OCCURRENCES OF REGEX `[\\/:*?"<>|\r\n\t]` IN lv_file_name WITH ``.
-    REPLACE ALL OCCURRENCES OF `..`                       IN lv_file_name WITH ``.
+    REPLACE ALL OCCURRENCES OF REGEX `[\\/:*?"<>|\r\n\t]` IN upload_file_name WITH ``.
+    REPLACE ALL OCCURRENCES OF `..`                       IN upload_file_name WITH ``.
 
-    CONDENSE lv_file_name.
+    CONDENSE upload_file_name.
 
-    IF lv_file_name IS INITIAL.
-      lv_file_name = |upload_{ lv_key }|.
+    IF upload_file_name IS INITIAL.
+      upload_file_name = |upload_{ header_key }|.
     ENDIF.
 
-    IF strlen( lv_file_name ) > lc_max_filename_len.
-      lv_file_name = lv_file_name(lc_max_filename_len).
+    IF strlen( upload_file_name ) > max_file_name_length.
+      upload_file_name = upload_file_name(max_file_name_length).
     ENDIF.
 
     " File extension, for information only. It is derived from a
     " client-supplied name and must NOT be treated as proof of content
     " type - validate the actual content in the storage layer if the
     " distinction matters.
-    DATA(lv_file_type) = COND string(
-        WHEN lv_file_name CA '.'
-        THEN substring_after( val = lv_file_name sub = '.' occ = -1 )
+    DATA(upload_file_type) = COND string(
+        WHEN upload_file_name CA '.'
+        THEN substring_after( val = upload_file_name sub = '.' occ = -1 )
         ELSE `` ).
 
     " ---------------------------------------------------------------
@@ -128,58 +128,58 @@
     "    the application actually accepts; the list below is an example -
     "    adapt it. Also enforce a maximum upload size.
     " ---------------------------------------------------------------
-    DATA(lv_mime_type) = CONV string( is_media_resource-mime_type ).
-    DATA(lv_content)   = is_media_resource-value.
+    DATA(content_type) = CONV string( is_media_resource-mime_type ).
+    DATA(content)      = is_media_resource-value.
 
-    IF lv_content IS INITIAL.
+    IF content IS INITIAL.
       " zsm_msg 007: The uploaded file is empty
-      lo_message_container->add_message( iv_msg_type   = 'E'
-                                         iv_msg_id     = 'ZSM_MSG'
-                                         iv_msg_number = '007' ).
+      messages->add_message( iv_msg_type   = 'E'
+                             iv_msg_id     = 'ZSM_MSG'
+                             iv_msg_number = '007' ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container
+                              message_container = messages
                               http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
     ENDIF.
 
-    DATA(lt_allowed_mime) = VALUE string_table( ( `application/pdf` )
-                                                ( `image/png`       )
-                                                ( `image/jpeg`      ) ).
+    DATA(allowed_mime_types) = VALUE string_table( ( `application/pdf` )
+                                                   ( `image/png`       )
+                                                   ( `image/jpeg`      ) ).
 
-    IF NOT line_exists( lt_allowed_mime[ table_line = lv_mime_type ] ).
+    IF NOT line_exists( allowed_mime_types[ table_line = content_type ] ).
       " zsm_msg 008: Content type &1 is not accepted
-      lo_message_container->add_message( iv_msg_type   = 'E'
-                                         iv_msg_id     = 'ZSM_MSG'
-                                         iv_msg_number = '008'
-                                         iv_msg_v1     = CONV #( lv_mime_type ) ).
+      messages->add_message( iv_msg_type   = 'E'
+                             iv_msg_id     = 'ZSM_MSG'
+                             iv_msg_number = '008'
+                             iv_msg_v1     = CONV #( content_type ) ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container
+                              message_container = messages
                               http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-unsupported_media_type ).
     ENDIF.
 
     " ---------------------------------------------------------------
     " 5) Store.
     " ---------------------------------------------------------------
-    APPEND VALUE #( key          = lv_key
-                    file_name    = lv_file_name
-                    file_type    = lv_file_type
-                    file_content = lv_content
-                    mime_type    = lv_mime_type ) TO lt_data.
+    APPEND VALUE #( key          = header_key
+                    file_name    = upload_file_name
+                    file_type    = upload_file_type
+                    file_content = content
+                    mime_type    = content_type ) TO new_documents.
 
     CALL FUNCTION 'ZSM_FM_CREATE_DOCUMENT'
-      EXPORTING it_import = lt_data
-      IMPORTING es_data   = ls_data          " created document, incl. its id
-      TABLES    et_return = lt_return.
+      EXPORTING documents        = new_documents
+      IMPORTING created_document = created_document " created document, incl. its id
+      TABLES    bapi_messages    = bapi_messages.
 
-    IF lt_return IS NOT INITIAL.
+    IF bapi_messages IS NOT INITIAL.
       me->/iwbep/if_sb_dpc_comm_services~rfc_save_log( iv_entity_type = iv_entity_name
                                                        it_key_tab     = it_key_tab
-                                                       it_return      = lt_return ).
+                                                       it_return      = bapi_messages ).
     ENDIF.
 
-    lo_message_container->add_messages_from_bapi( it_bapi_messages          = lt_return
-                                                  iv_add_to_response_header = abap_true ).
+    messages->add_messages_from_bapi( it_bapi_messages          = bapi_messages
+                                      iv_add_to_response_header = abap_true ).
 
     " ---------------------------------------------------------------
     " 6) A failed upload must NOT return HTTP 201.
@@ -191,18 +191,18 @@
     "    container plus the sap-message header is the supported channel,
     "    and unescaped message text in a header is a header-injection risk.
     " ---------------------------------------------------------------
-    IF line_exists( lt_return[ type = 'E' ] )
-    OR line_exists( lt_return[ type = 'A' ] )
-    OR line_exists( lt_return[ type = 'X' ] ).
+    IF line_exists( bapi_messages[ type = 'E' ] )
+    OR line_exists( bapi_messages[ type = 'A' ] )
+    OR line_exists( bapi_messages[ type = 'X' ] ).
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container
+                              message_container = messages
                               http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
     ENDIF.
 
     " ---------------------------------------------------------------
     " 7) Return the CREATED entity so the client learns the document id.
     " ---------------------------------------------------------------
-    copy_data_to_ref( EXPORTING is_data = ls_data
+    copy_data_to_ref( EXPORTING is_data = created_document
                       CHANGING  cr_data = er_entity ).
 
   ENDMETHOD.
