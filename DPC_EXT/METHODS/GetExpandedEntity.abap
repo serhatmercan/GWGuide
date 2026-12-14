@@ -25,6 +25,11 @@
 *& A single entity is addressed by key, so this method receives NO query
 *& options: no is_paging, no it_filter_select_options, no it_order and no
 *& iv_filter_string. Those belong to GET_EXPANDED_ENTITYSET.
+*&
+*& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14,
+*&              syntax-checked only (carrier
+*&              zcl_zsm_dpc_expanded_entity; placeholders zsm_s_header,
+*&              zsm_tt_item, zsm_tt_object not created)
 *&---------------------------------------------------------------------
 
   METHOD /iwbep/if_mgw_appl_srv_runtime~get_expanded_entity.
