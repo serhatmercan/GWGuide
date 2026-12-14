@@ -23,35 +23,35 @@
 
   METHOD xxxset_get_entity.
 
-    DATA(lo_message_container) = mo_context->get_message_container( ).
+    DATA(messages) = mo_context->get_message_container( ).
 
     " ---------------------------------------------------------------
     " Approach 1 (PREFERRED) - get_converted_keys( )
     " Fills a structure of the generated key type, conversion exits
     " already applied. Nothing further to do before selecting.
     " ---------------------------------------------------------------
-    DATA ls_keys TYPE zcl_zsm_mpc=>ts_xxx.
+    DATA keys TYPE zcl_zsm_mpc=>ts_xxx.
 
-    io_tech_request_context->get_converted_keys( IMPORTING es_key_values = ls_keys ).
+    io_tech_request_context->get_converted_keys( IMPORTING es_key_values = keys ).
 
     " ---------------------------------------------------------------
     " Approach 2 - get_keys( ), raw external values.
     " Use it when you need the value exactly as the client sent it.
     " Remember the ALPHA/conversion-exit step.
     " ---------------------------------------------------------------
-*    DATA(lt_keys)     = io_tech_request_context->get_keys( ).
-*    DATA(lv_material) = CONV matnr( VALUE #( lt_keys[ name = 'Material' ]-value OPTIONAL ) ).
-*    lv_material = |{ lv_material ALPHA = IN }|.     " <- do NOT omit this
+*    DATA(raw_keys) = io_tech_request_context->get_keys( ).
+*    DATA(material) = CONV matnr( VALUE #( raw_keys[ name = 'Material' ]-value OPTIONAL ) ).
+*    material = |{ material ALPHA = IN }|.           " <- do NOT omit this
 
-    IF ls_keys-material IS INITIAL.
+    IF keys-material IS INITIAL.
       " zsm_msg 002: Key &1 is missing in the request
-      lo_message_container->add_message( iv_msg_type   = 'E'
-                                         iv_msg_id     = 'ZSM_MSG'
-                                         iv_msg_number = '002'
-                                         iv_msg_v1     = 'Material' ).
+      messages->add_message( iv_msg_type   = 'E'
+                             iv_msg_id     = 'ZSM_MSG'
+                             iv_msg_number = '002'
+                             iv_msg_v1     = 'Material' ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container
+                              message_container = messages
                               http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
     ENDIF.
 
@@ -68,7 +68,7 @@
     " ---------------------------------------------------------------
     SELECT SINGLE matnr, mtart, matkl, meins
       FROM mara
-      WHERE matnr = @ls_keys-material
+      WHERE matnr = @keys-material
       INTO CORRESPONDING FIELDS OF @er_entity.
 
     " ---------------------------------------------------------------
@@ -83,13 +83,13 @@
     " ---------------------------------------------------------------
     IF sy-subrc <> 0.
       " zsm_msg 001: Entry with key &1 not found
-      lo_message_container->add_message( iv_msg_type   = 'E'
-                                         iv_msg_id     = 'ZSM_MSG'
-                                         iv_msg_number = '001'
-                                         iv_msg_v1     = CONV #( ls_keys-material ) ).
+      messages->add_message( iv_msg_type   = 'E'
+                             iv_msg_id     = 'ZSM_MSG'
+                             iv_msg_number = '001'
+                             iv_msg_v1     = CONV #( keys-material ) ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container
+                              message_container = messages
                               http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-not_found ).
     ENDIF.
 
