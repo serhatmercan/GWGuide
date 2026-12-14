@@ -36,6 +36,9 @@
 *& GET_ENTITYSET in /IWBEP/CL_MGW_ABS_DATA passes both.
 *& VERSION-DEPENDENT: GET_ENTITYSET parameter list. Check the interface in
 *& SE24 on your release.
+*&
+*& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14,
+*&              carrier zcl_zsm_dpc_runtime_set
 *&---------------------------------------------------------------------
 
   METHOD /iwbep/if_mgw_appl_srv_runtime~get_entityset.
