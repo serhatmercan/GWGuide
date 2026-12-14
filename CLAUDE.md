@@ -72,8 +72,8 @@ cite rules by number.
   function modules `ZSM_FM_<name>`; `zsm_t_` table, `zsm_s_` structure,
   `zsm_tt_` table type; message class `zsm_msg`; method
   `xxxset_get_entity`.
-- Variant placeholders (`EXAMPLE_SRV`, `ZSM_EXAMPLE`, ...) are aligned in
-  the planned pass; do not add new ones.
+- Do not add variant placeholders (numbered or test MPC classes, other
+  service or project names); use the names above.
 - Entity types singular PascalCase (`Header`); sets add `Set`, value helps
   `VHSet` (`MaterialGroupVHSet`); navigation `<Source>To<Target>Nav`
   (GW Rules 2.4-2.6).

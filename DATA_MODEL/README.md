@@ -10,7 +10,7 @@ All names below are generic placeholders. Adapt them to your own service.
 
 ```
 SEGW
-└── <PROJECT>                       e.g. ZSM_EXAMPLE
+└── <PROJECT>                       e.g. ZSM
     └── Data Model
         ├── Entity Types            structure + properties + key
         ├── Associations            relationship between two entity types

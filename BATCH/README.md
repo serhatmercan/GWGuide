@@ -4,7 +4,7 @@
 serves it at the service root:
 
 ```
-POST /sap/opu/odata/sap/EXAMPLE_SRV/$batch
+POST /sap/opu/odata/sap/ZSM_SRV/$batch
 ```
 
 Fiori/UI5 clients use it constantly — `sap.ui.model.odata.v2.ODataModel` batches reads and
@@ -33,7 +33,7 @@ A `$batch` body is a MIME multipart document.
 Generic values only — adapt the service name, entity sets and fields to your own service.
 
 ```http
-POST /sap/opu/odata/sap/EXAMPLE_SRV/$batch HTTP/1.1
+POST /sap/opu/odata/sap/ZSM_SRV/$batch HTTP/1.1
 Host: example.sap.system:44300
 Content-Type: multipart/mixed; boundary=batch_example
 X-CSRF-Token: <token fetched with X-CSRF-Token: Fetch>

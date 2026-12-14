@@ -110,7 +110,7 @@
     " the namespace is the service's model namespace. Take the namespace
     " from the Schema element of your service's $metadata.
     " =================================================================
-    DATA(lo_va_target)  = vocab_anno_model->create_annotations_target( 'ZSM_ODATA_TEST_SRV.Header/Key' ).
+    DATA(lo_va_target)  = vocab_anno_model->create_annotations_target( 'ZSM_SRV.Header/Key' ).
     DATA(lo_va)         = lo_va_target->create_annotation( iv_term = 'com.sap.vocabularies.Common.v1.ValueList' ).
     DATA(lo_va_record)  = lo_va->create_record( ).
 
@@ -300,11 +300,11 @@
 
     DATA(lo_mpc_util) = NEW zcl_zsm_mpc_util( io_model        = model
                                               io_va_model     = vocab_anno_model
-                                             iv_service_name = 'ZSM_ODATA_TEST_SRV' ).
+                                              iv_service_name = 'ZSM_SRV' ).
 
     TRY.
         " Value help - iv_key_name is bound InOut, iv_text_name is shown.
-        lo_mpc_util->add_value_help( iv_annotation_target = 'ZSM_ODATA_TEST_SRV.Header/Key'
+        lo_mpc_util->add_value_help( iv_annotation_target = 'ZSM_SRV.Header/Key'
                                      iv_entity_set_name   = 'KeyVHSet'
                                      iv_key_name          = 'Key'
                                      iv_text_name         = 'Text' ).
