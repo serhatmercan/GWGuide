@@ -66,7 +66,8 @@
     " Success/info messages reach a Fiori client through the sap-message
     " response header. Use a message class in productive code so the text
     " is translatable - a hard-coded literal is not.
-    APPEND VALUE #( type = 'S' id = 'ZSM_M_01' number = '002' ) TO lt_return.
+    " zsm_msg 014: The entry was updated
+    APPEND VALUE #( type = 'S' id = 'ZSM_MSG' number = '014' ) TO lt_return.
 
     lo_message_container->add_messages_from_bapi( it_bapi_messages          = lt_return
                                                   iv_add_to_response_header = abap_true ).

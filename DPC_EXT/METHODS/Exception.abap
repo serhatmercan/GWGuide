@@ -118,15 +118,15 @@ lo_message_container->add_message( iv_msg_type   = 'E'
 " the message number. Passing free text into iv_msg_id truncates it to the
 " message-id field length and produces a meaningless message. Four
 " placeholders:
+" zsm_msg 013: Invalid date format in row &1, column &2 (&3). Expected
+"              format: &4
 lo_message_container->add_message( iv_msg_type   = 'E'
-                                   iv_msg_id     = 'ZSM_M_01'
-                                   iv_msg_number = '001'
+                                   iv_msg_id     = 'ZSM_MSG'
+                                   iv_msg_number = '013'
                                    iv_msg_v1     = CONV #( lv_row )
                                    iv_msg_v2     = CONV #( lv_column )
                                    iv_msg_v3     = CONV #( lv_value )
                                    iv_msg_v4     = CONV #( '31.12.2024' ) ).
-" ZSM_M_01 / 001 reads, for example:
-"   "Invalid date format in row &1, column &2 (&3). Expected format: &4"
 
 
 *&---------------------------------------------------------------------
