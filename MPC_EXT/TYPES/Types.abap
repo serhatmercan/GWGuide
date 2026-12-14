@@ -32,6 +32,10 @@
 *& INCLUDE TYPE is a standalone statement: it ends with a period, and the
 *& TYPES: chain has to be reopened afterwards. That is why each block
 *& below reads BEGIN OF ... / INCLUDE TYPE ... . / TYPES: ... / END OF ...
+*&
+*& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14,
+*&              carrier zif_zsm_gw_types (stand-in ts_header, ts_item,
+*&              ts_object and ts_detail)
 *&---------------------------------------------------------------------
 
     " ------------------------------------------------------------------
