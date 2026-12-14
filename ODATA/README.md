@@ -134,8 +134,10 @@ the "next page" is not well defined.
 ```
 
 `__count` reflects the total **after `$filter`, before `$top`/`$skip`** — that ordering is
-what makes it useful for a paged table, and it is what the DPC examples in this repository
-implement. `__count` must only be returned when the client asked for it.
+what makes it useful for a paged table, and it is what most DPC examples in this repository
+implement. Examples 2 and 5 of `GET_ENTITYSET` count a list that is already capped by a
+maximum number of rows, so their count is at most that cap. `__count` must only be returned
+when the client asked for it.
 
 ### `$filter`
 
