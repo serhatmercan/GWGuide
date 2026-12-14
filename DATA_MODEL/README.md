@@ -161,9 +161,9 @@ Model it in the SEGW entity type (the `Media` checkbox on the entity type list) 
 `MPC_EXT`:
 
 ```abap
-lo_entity = model->get_entity_type( iv_entity_name = 'Document' ).
-lo_entity->set_is_media( iv_is_media = abap_true ).
-lo_entity->get_property( iv_property_name = 'MimeType' )->set_as_content_type( ).
+DATA(document_entity_type) = model->get_entity_type( iv_entity_name = 'Document' ).
+document_entity_type->set_is_media( iv_is_media = abap_true ).
+document_entity_type->get_property( iv_property_name = 'MimeType' )->set_as_content_type( ).
 ```
 
 That pairing is what makes the entity a media resource and routes requests to the stream
