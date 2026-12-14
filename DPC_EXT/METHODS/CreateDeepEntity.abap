@@ -24,6 +24,10 @@
 *& 5.4). A failed request is not rolled back by the framework, so it must
 *& leave nothing behind (GW Rule 6.3). See the root README, "Transaction
 *& Handling (SAP LUW)".
+*&
+*& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14,
+*&              syntax-checked only (carrier zcl_zsm_dpc_create_deep;
+*&              placeholders zsm_s_header, zsm_tt_item not created)
 *&---------------------------------------------------------------------
 
   METHOD /iwbep/if_mgw_appl_srv_runtime~create_deep_entity.
