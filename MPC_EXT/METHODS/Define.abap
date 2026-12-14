@@ -10,7 +10,7 @@
 *&
 *&   Example 1  minimal, focused DEFINE
 *&   Example 2  annotation catalogue, applied directly
-*&   Example 3  the same catalogue behind ZCL_SM_MPC_UTIL (UtilClass.abap)
+*&   Example 3  the same catalogue behind ZCL_ZSM_MPC_UTIL (UtilClass.abap)
 *&
 *& Examples 2 and 3 exist as a deliberate raw-vs-helper comparison.
 *&
@@ -288,7 +288,7 @@
 
 
 *&---------------------------------------------------------------------
-*& Example 3 - the same catalogue behind ZCL_SM_MPC_UTIL
+*& Example 3 - the same catalogue behind ZCL_ZSM_MPC_UTIL
 *&
 *& Same result as example 2, with the boilerplate removed. The helper
 *& propagates /IWBEP/CX_MGW_MED_EXCEPTION (fail loud) so a modelling typo
@@ -298,8 +298,8 @@
 
     super->define( ).
 
-    DATA(lo_mpc_util) = NEW zcl_sm_mpc_util( io_model        = model
-                                             io_va_model     = vocab_anno_model
+    DATA(lo_mpc_util) = NEW zcl_zsm_mpc_util( io_model        = model
+                                              io_va_model     = vocab_anno_model
                                              iv_service_name = 'ZSM_ODATA_TEST_SRV' ).
 
     TRY.

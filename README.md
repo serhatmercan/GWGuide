@@ -85,7 +85,7 @@ DPC_EXT/
 MPC_EXT/
   METHODS/
     Define.abap              DEFINE annotation examples
-    UtilClass.abap           ZCL_SM_MPC_UTIL annotation helper
+    UtilClass.abap           ZCL_ZSM_MPC_UTIL annotation helper
   TYPES/
     Types.abap               deep-entity type fragments
 ODATA/

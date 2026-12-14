@@ -1,5 +1,5 @@
 *&---------------------------------------------------------------------
-*& ZCL_SM_MPC_UTIL - reusable MPC_EXT annotation helper
+*& ZCL_ZSM_MPC_UTIL - reusable MPC_EXT annotation helper
 *&---------------------------------------------------------------------
 *& REFERENCE COOKBOOK - READ BEFORE COPYING
 *&
@@ -25,7 +25,7 @@
 *& before it, and can silently annotate the wrong entity.
 *&---------------------------------------------------------------------
 
-CLASS zcl_sm_mpc_util DEFINITION
+CLASS zcl_zsm_mpc_util DEFINITION
   PUBLIC FINAL
   CREATE PUBLIC.
 
@@ -253,7 +253,7 @@ CLASS zcl_sm_mpc_util DEFINITION
 ENDCLASS.
 
 
-CLASS zcl_sm_mpc_util IMPLEMENTATION.
+CLASS zcl_zsm_mpc_util IMPLEMENTATION.
 
   METHOD constructor.
     go_model        = io_model.
