@@ -3,8 +3,8 @@
 *&---------------------------------------------------------------------
 *& REFERENCE COOKBOOK - READ BEFORE COPYING
 *&
-*& Independent reference method body. zsm_t_data is a placeholder for your
-*& own custom table.
+*& Independent reference method body. zsm_t_material is a placeholder
+*& for your own custom table.
 *&
 *& AUTHORIZATION BOUNDARY - READ THIS BEFORE COPYING THE DELETE
 *& This example demonstrates Gateway plumbing only. SAP Gateway
@@ -59,11 +59,11 @@
 
     " ---------------------------------------------------------------
     " 3) Delete.
-    "    Supply the COMPLETE key of the table. If zsm_t_data has a
+    "    Supply the COMPLETE key of the table. If zsm_t_material has a
     "    composite key, a WHERE clause on one field deletes every matching
     "    row - an OData DELETE must affect exactly the addressed entity.
     " ---------------------------------------------------------------
-    DELETE FROM zsm_t_data WHERE material = @ls_keys-material.
+    DELETE FROM zsm_t_material WHERE material = @ls_keys-material.
 
     " ---------------------------------------------------------------
     " 4) Not found.

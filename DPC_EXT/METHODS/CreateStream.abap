@@ -39,7 +39,7 @@
 
     CONSTANTS lc_max_filename_len TYPE i VALUE 128.
 
-    DATA lt_data   TYPE zsm_tt_data.
+    DATA lt_data   TYPE zsm_tt_document.
     DATA lt_return TYPE bapiret2_t.
     DATA ls_data   TYPE zcl_zsm_mpc=>ts_data.
 
@@ -73,7 +73,7 @@
 
     io_tech_request_context->get_converted_source_keys( IMPORTING es_key_values = ls_source_keys ).
 
-    DATA(lv_key) = CONV zsm_key( ls_source_keys-key ).
+    DATA(lv_key) = CONV zsm_e_header_key( ls_source_keys-key ).
 
     IF lv_key IS INITIAL.
       " zsm_msg 002: Key &1 is missing in the request

@@ -54,7 +54,7 @@
         "    preserves the real sign/option semantics (EQ, BT, CP, ...).
         " ---------------------------------------------------------------
         DATA(lo_filter) = io_tech_request_context->get_filter( ).
-        DATA lr_key TYPE RANGE OF zsm_key.
+        DATA lr_key TYPE RANGE OF zsm_e_header_key.
 
         LOOP AT lo_filter->get_filter_select_options( ) ASSIGNING FIELD-SYMBOL(<ls_select_option>).
           CASE <ls_select_option>-property.

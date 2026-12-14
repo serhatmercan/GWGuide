@@ -243,7 +243,7 @@
 
 
     " Include a structure and auto-expand its fields into the entity type.
-    model->get_entity_type( 'Header' )->add_auto_expand_include( iv_include_name     = 'ZSM_S_TST'
+    model->get_entity_type( 'Header' )->add_auto_expand_include( iv_include_name     = 'ZSM_S_HEADER_ATTRIBUTES'
                                                                  iv_dummy_field      = 'DUMMY'
                                                                  iv_bind_conversions = abap_true ).
 
