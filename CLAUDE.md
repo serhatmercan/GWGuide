@@ -59,7 +59,7 @@ cite rules by number.
   each with a bold lead and one idea.
 - Code warnings are upper-case banners:
   `" <-- BUSINESS AUTHORIZATION CHECK BELONGS HERE.`,
-  `" <-- WRITE lx_root TO THE APPLICATION LOG HERE.` and
+  `" <-- WRITE unexpected_error TO THE APPLICATION LOG HERE.` and
   `" STANDALONE REQUEST ONLY - DO NOT COPY INTO CHANGESET PROCESSING`.
   A counter-example is commented out under `" WRONG - DO NOT COPY.`
 
@@ -79,9 +79,9 @@ cite rules by number.
   (GW Rules 2.4-2.6).
 - ABAP naming per ABAPGuide Rules 2.1–2.6. SEGW-generated names such as
   `io_tech_request_context`, `et_entityset`, `er_entity` and
-  `ts_<entity>` stay as generated (Rule 2.4). Existing examples are
-  migrated in the planned pass; legacy-labelled examples keep their
-  construct but use current naming.
+  `ts_<entity>` stay as generated (Rule 2.4), and so do the parameter
+  names of framework methods in a call. Legacy-labelled examples keep
+  their construct but use current naming.
 - Comments: `"` with `" ---` rules, numbered steps `" 1) ...`, ASCII
   hyphens only.
 - Mark where business authorization belongs; never invent an authorization
