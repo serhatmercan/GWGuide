@@ -35,7 +35,7 @@
 *& is invented in this repository.
 *&
 *& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14,
-*&              syntax-checked only (carrier zcl_zsm_dpc_create_stream;
+*&              syntax-checked only (carrier zcl_zsm_dpc_7b_e;
 *&              placeholders zsm_tt_document, zsm_e_header_key not
 *&              created)
 *&---------------------------------------------------------------------
@@ -43,10 +43,12 @@
   METHOD /iwbep/if_mgw_appl_srv_runtime~create_stream.
 
     CONSTANTS max_file_name_length TYPE i VALUE 128.
+    " Maximum upload size in bytes (GW Rule 8.2); an example value.
+    CONSTANTS max_upload_size      TYPE i VALUE 10485760.
 
     DATA new_documents    TYPE zsm_tt_document.
     DATA bapi_messages    TYPE bapiret2_t.
-    DATA created_document TYPE zcl_zsm_mpc=>ts_data.
+    DATA created_document TYPE zcl_zsm_mpc=>ts_document.
 
     DATA(messages) = mo_context->get_message_container( ).
 
@@ -71,7 +73,7 @@
     "    The source key of the navigation, in the INTERNAL format with
     "    the conversion exit applied (GW Rule 4.4). get_converted_keys( )
     "    returns nothing here: the target of the POST has no key yet.
-    "    VERSION-DEPENDENT: get_converted_source_keys( ) - check the
+    "    VERSION-DEPENDENT: get_converted_source_keys( ). Check the
     "    interface of io_tech_request_context in your system.
     " ---------------------------------------------------------------
     DATA source_keys TYPE zcl_zsm_mpc=>ts_header.
@@ -93,7 +95,8 @@
     ENDIF.
 
     " ---------------------------------------------------------------
-    " 2) <-- BUSINESS AUTHORIZATION CHECK FOR header_key BELONGS HERE.
+    " 2) <-- BUSINESS AUTHORIZATION CHECK BELONGS HERE.
+    "    For header_key: may this user attach a document to it?
     " ---------------------------------------------------------------
 
     " ---------------------------------------------------------------
@@ -131,7 +134,7 @@
     " 4) CONTENT and MIME type.
     "    The declared MIME type is client-supplied. Restrict it to what
     "    the application actually accepts; the list below is an example -
-    "    adapt it. Also enforce a maximum upload size.
+    "    adapt it. The size is bounded by max_upload_size (GW Rule 8.2).
     " ---------------------------------------------------------------
     DATA(content_type) = CONV string( is_media_resource-mime_type ).
     DATA(content)      = is_media_resource-value.
@@ -141,6 +144,18 @@
       messages->add_message( iv_msg_type   = 'E'
                              iv_msg_id     = 'ZSM_MSG'
                              iv_msg_number = '007' ).
+
+      RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
+                              message_container = messages
+                              http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
+    ENDIF.
+
+    IF xstrlen( content ) > max_upload_size.
+      " zsm_msg 017: The file exceeds the maximum size of &1
+      messages->add_message( iv_msg_type   = 'E'
+                             iv_msg_id     = 'ZSM_MSG'
+                             iv_msg_number = '017'
+                             iv_msg_v1     = CONV #( |{ max_upload_size } bytes| ) ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
                               message_container = messages
