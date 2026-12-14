@@ -20,7 +20,7 @@ set up as described in [`../ADMINISTRATION/README.md`](../ADMINISTRATION/README.
 | The error response shows program, table or class names | Raw exception text, or a system exception as `previous` | `/IWFND/GW_CLIENT`, error logs | GW Rule 5.5 — [Raw text in the error response](#raw-text-in-the-error-response) |
 | A failed request still left data behind | Changes written before the failing check | Database, error logs | GW Rule 6.3 — [Missing commit, data kept after an error](#missing-commit-data-kept-after-an-error) |
 | A remote change is not saved although the request succeeded | Remote BAPI not committed on its destination | Target system | GW Rule 6.4 — [Missing commit, data kept after an error](#missing-commit-data-kept-after-an-error) |
-| A changeset ends in a short dump | `COMMIT WORK` inside a CRUD method | `ST22` | GW Rule 6.1 |
+| A changeset ends in a short dump | `COMMIT WORK` inside a CRUD method, in a changeset with several operations | `ST22` | GW Rule 6.1 |
 
 ## Error logs
 
@@ -148,8 +148,8 @@ response is sent even when the request ends with an exception (GW Rule 6.3). Two
   (GW Rule 6.4); [`../DPC_EXT/METHODS/UpdateEntity.abap`](../DPC_EXT/METHODS/UpdateEntity.abap),
   Example 2, shows it.
 
-A `COMMIT WORK` in a CRUD method is never the fix: in a changeset it ends in a short dump (GW Rule
-6.1).
+A `COMMIT WORK` in a CRUD method is never the fix: in a changeset with several operations it
+ends in a short dump (GW Rule 6.1).
 
 ## Related
 
