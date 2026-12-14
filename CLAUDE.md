@@ -98,10 +98,10 @@ pass. Every context7.json rule ends with "(GW Rule n.m)".
   state-changing function import is `POST` (GW Rules 3.3, 3.4, 4.4,
   7.1, 7.2, 8.1).
 - CRUD methods never issue `COMMIT WORK`, `ROLLBACK WORK` or a local
-  `BAPI_TRANSACTION_COMMIT`; the framework commits every request (GW Rules
-  6.1, 6.3). The standalone banner marks only a remote
-  `BAPI_TRANSACTION_COMMIT DESTINATION`, after the `E` / `A` / `X` check
-  (GW Rule 6.4). Changesets use the `CHANGESET_*` lifecycle methods.
+  `BAPI_TRANSACTION_COMMIT`; the framework commits every request that ends
+  without an exception (GW Rules 6.1, 6.3). The standalone banner marks only
+  a remote `BAPI_TRANSACTION_COMMIT DESTINATION`, after the `E` / `A` / `X`
+  check (GW Rule 6.4). Changesets use the `CHANGESET_*` lifecycle methods.
 - Read keys with `get_converted_keys( )` (GW Rule 4.4).
 - Fill the message container with `add_message( )` and a `zsm_msg` message
   before raising; `..._BUSI_EXCEPTION` with an explicit `http_status_code`
