@@ -40,6 +40,33 @@ below show the mechanisms they govern.
 | RFC destination resolution, hub vs embedded deployment | [`DESTINATION/Destination.abap`](DESTINATION/Destination.abap) |
 | Search-help / value-help integration | [`ODATA/StandardSearchHelps.md`](ODATA/StandardSearchHelps.md), [`ODATA/ValueHelpSources.md`](ODATA/ValueHelpSources.md) |
 
+## Find It Fast
+
+Topic → files and the sections of the Gateway rules that govern them.
+
+| Topic | Files | Rules |
+|---|---|---|
+| The rule set: purpose, citing rules, ABAPGuide for all ABAP code | [Gateway-Development-Rules.md](docs/Gateway-Development-Rules.md) | [§0](docs/Gateway-Development-Rules.md#0-purpose-and-status) |
+| Scope: classic Gateway vs the modern service model; the model of a new service | [CLASSIC-GATEWAY-VS-MODERN-SERVICE-MODEL.md](CLASSIC-GATEWAY-VS-MODERN-SERVICE-MODEL.md) | [§1](docs/Gateway-Development-Rules.md#1-scope-and-service-model) |
+| OData V2 URIs, query options and SAP URL parameters | [ODATA/README.md](ODATA/README.md) | [§1](docs/Gateway-Development-Rules.md#1-scope-and-service-model), [§11](docs/Gateway-Development-Rules.md#11-performance) |
+| SEGW data model: entity types, sets, associations, function imports, media | [DATA_MODEL/README.md](DATA_MODEL/README.md) | [§2](docs/Gateway-Development-Rules.md#2-naming), [§3](docs/Gateway-Development-Rules.md#3-model-mpc_ext) |
+| Model annotations in `DEFINE` and the annotation helper class | [Define.abap](MPC_EXT/METHODS/Define.abap), [UtilClass.abap](MPC_EXT/METHODS/UtilClass.abap) | [§3](docs/Gateway-Development-Rules.md#3-model-mpc_ext) |
+| Deep-entity types and nested component names | [Types.abap](MPC_EXT/TYPES/Types.abap) | [§3](docs/Gateway-Development-Rules.md#3-model-mpc_ext) |
+| Single-entity read: converted keys, not found | [GetEntity.abap](DPC_EXT/METHODS/GetEntity.abap) | [§4](docs/Gateway-Development-Rules.md#4-data-provider-dpc_ext), [§5](docs/Gateway-Development-Rules.md#5-messages-and-exceptions) |
+| Entity-set read: `$filter`, `$inlinecount`, `$orderby`, `$top` / `$skip` | [GetEntitySet.abap](DPC_EXT/METHODS/GetEntitySet.abap), [RuntimeGetEntitySet.abap](DPC_EXT/METHODS/RuntimeGetEntitySet.abap) | [§4](docs/Gateway-Development-Rules.md#4-data-provider-dpc_ext), [§11](docs/Gateway-Development-Rules.md#11-performance) |
+| `$expand` of an entity and of a collection | [GetExpandedEntity.abap](DPC_EXT/METHODS/GetExpandedEntity.abap), [GetExpandedEntitySet.abap](DPC_EXT/METHODS/GetExpandedEntitySet.abap) | [§4](docs/Gateway-Development-Rules.md#4-data-provider-dpc_ext), [§11](docs/Gateway-Development-Rules.md#11-performance) |
+| Create, update and delete | [CreateEntity.abap](DPC_EXT/METHODS/CreateEntity.abap), [UpdateEntity.abap](DPC_EXT/METHODS/UpdateEntity.abap), [DeleteEntity.abap](DPC_EXT/METHODS/DeleteEntity.abap) | [§4](docs/Gateway-Development-Rules.md#4-data-provider-dpc_ext), [§6](docs/Gateway-Development-Rules.md#6-transaction-sap-luw), [§7](docs/Gateway-Development-Rules.md#7-security) |
+| Deep create with a BAPI return-table check | [CreateDeepEntity.abap](DPC_EXT/METHODS/CreateDeepEntity.abap) | [§5](docs/Gateway-Development-Rules.md#5-messages-and-exceptions), [§6](docs/Gateway-Development-Rules.md#6-transaction-sap-luw) |
+| Function imports (`EXECUTE_ACTION`), `GET` vs `POST` | [ExecuteAction.abap](DPC_EXT/METHODS/ExecuteAction.abap) | [§3](docs/Gateway-Development-Rules.md#3-model-mpc_ext), [§7](docs/Gateway-Development-Rules.md#7-security) |
+| Media streams: upload, download, `$value` lists | [CreateStream.abap](DPC_EXT/METHODS/CreateStream.abap), [GetStream.abap](DPC_EXT/METHODS/GetStream.abap), [DocumentGetEntitySet.abap](DPC_EXT/METHODS/DocumentGetEntitySet.abap) | [§8](docs/Gateway-Development-Rules.md#8-media-streams) |
+| Message container; business vs technical exceptions | [Exception.abap](DPC_EXT/METHODS/Exception.abap) | [§5](docs/Gateway-Development-Rules.md#5-messages-and-exceptions) |
+| Transaction handling (SAP LUW): local and remote calls, changesets | [UpdateEntity.abap](DPC_EXT/METHODS/UpdateEntity.abap), [BATCH/README.md](BATCH/README.md) | [§6](docs/Gateway-Development-Rules.md#6-transaction-sap-luw) |
+| `$batch` and changesets | [BATCH/README.md](BATCH/README.md) | [§9](docs/Gateway-Development-Rules.md#9-batch) |
+| RFC destinations and the system alias | [Destination.abap](DESTINATION/Destination.abap) | [§10](docs/Gateway-Development-Rules.md#10-destinations-and-system-alias) |
+| Caller identity and request metadata | [UserInfo.abap](SYSTEM/UserInfo.abap) | [§7](docs/Gateway-Development-Rules.md#7-security) |
+| Value helps: search helps and DDIC sources | [StandardSearchHelps.md](ODATA/StandardSearchHelps.md), [ValueHelpSources.md](ODATA/ValueHelpSources.md), [GetEntitySet.abap](DPC_EXT/METHODS/GetEntitySet.abap) | [§2](docs/Gateway-Development-Rules.md#2-naming), [§7](docs/Gateway-Development-Rules.md#7-security) |
+| Testing, quality gates and AI assistance | [Gateway-Development-Rules.md](docs/Gateway-Development-Rules.md) | [§12](docs/Gateway-Development-Rules.md#12-testing), [§13](docs/Gateway-Development-Rules.md#13-quality-gates-and-ai-assistance) |
+
 ## Why Classic Gateway?
 
 SEGW / `MPC_EXT` / `DPC_EXT` / OData V2 is the service model a great deal of running SAP Fiori
