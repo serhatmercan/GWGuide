@@ -43,7 +43,7 @@ Accept: multipart/mixed
 Content-Type: application/http
 Content-Transfer-Encoding: binary
 
-GET ExampleSet?$skip=0&$top=20&$select=Key,Description,CreatedOn&$inlinecount=allpages HTTP/1.1
+GET HeaderSet?$skip=0&$top=20&$select=Key,Description,CreatedOn&$inlinecount=allpages HTTP/1.1
 Accept: application/json
 
 --batch_example
@@ -54,7 +54,7 @@ Content-Type: application/http
 Content-Transfer-Encoding: binary
 Content-ID: 1
 
-POST ExampleSet HTTP/1.1
+POST HeaderSet HTTP/1.1
 Content-Type: application/json
 
 {"Key":"","Description":"New entry"}
@@ -64,7 +64,7 @@ Content-Type: application/http
 Content-Transfer-Encoding: binary
 Content-ID: 2
 
-MERGE ExampleSet('0000000001') HTTP/1.1
+MERGE HeaderSet('0000000001') HTTP/1.1
 Content-Type: application/json
 
 {"Description":"Changed entry"}

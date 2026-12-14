@@ -18,7 +18,7 @@ All values are generic placeholders.
 An OData request URI decomposes into five parts:
 
 ```
-https://example.sap.system:44300/sap/opu/odata/sap/ZSM_SRV/POItemSet?$select=Ebeln,Ebelp,Matnr
+https://example.sap.system:44300/sap/opu/odata/sap/ZSM_SRV/ItemSet?$select=Ebeln,Ebelp,Matnr
 └─┬──┘ └────────┬───────────┘└──────────┬──────────────┘└────┬────┘ └──────────┬──────────┘
 scheme        authority              service root      resource path      query options
               (host:port)
@@ -29,7 +29,7 @@ scheme        authority              service root      resource path      query 
 | **Scheme** | `https` | `http` / `https`. Use `https` in any real landscape. |
 | **Authority** | `example.sap.system:44300` | Host and port of the Gateway hub (or the embedded system). |
 | **Service root** | `/sap/opu/odata/sap/ZSM_SRV/` | Fixed SAP Gateway prefix `/sap/opu/odata/sap/` plus the registered service name. A version suffix may appear: `ZSM_SRV;v=2`. |
-| **Resource path** | `POItemSet` | Entity set, entity, property, navigation property, `$metadata`, `$batch`, `$count` or `$value`. |
+| **Resource path** | `ItemSet` | Entity set, entity, property, navigation property, `$metadata`, `$batch`, `$count` or `$value`. |
 | **Query options** | `$select=Ebeln,Ebelp,Matnr` | System query options (`$`-prefixed) and custom/SAP parameters. |
 
 *Scheme + authority + service root + resource path* forms the URL; the whole string including
@@ -51,11 +51,11 @@ there.
 ## Reading entities
 
 ```
-GET /sap/opu/odata/sap/ZSM_SRV/POHeaderSet                          entity set (query)
-GET /sap/opu/odata/sap/ZSM_SRV/POHeaderSet('4500000005')            single entity
-GET /sap/opu/odata/sap/ZSM_SRV/POItemSet(Ebeln='4500000000',Ebelp='00010')   composite key
-GET /sap/opu/odata/sap/ZSM_SRV/POHeaderSet('4500000005')/Bukrs      single property
-GET /sap/opu/odata/sap/ZSM_SRV/POHeaderSet('4500000005')/Bukrs/$value   raw property value
+GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet                            entity set (query)
+GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet('4500000005')              single entity
+GET /sap/opu/odata/sap/ZSM_SRV/ItemSet(Ebeln='4500000000',Ebelp='00010')     composite key
+GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet('4500000005')/Bukrs        single property
+GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet('4500000005')/Bukrs/$value     raw property value
 GET /sap/opu/odata/sap/ZSM_SRV/DocumentSet('0000000001')/$value     media resource content
 ```
 
@@ -65,11 +65,11 @@ The key literal form depends on the EDM type:
 
 | Key type | Syntax | Example |
 |---|---|---|
-| `Edm.String` | quoted | `POHeaderSet('4500000005')` |
+| `Edm.String` | quoted | `HeaderSet('4500000005')` |
 | `Edm.Int32` / `Edm.Int64` / `Edm.Decimal` | **unquoted** | `ProductSet(42)` |
 | `Edm.Guid` | `guid'…'` | `DocumentSet(guid'005056a5-1f2e-1eda-8fb2-1a2b3c4d5e6f')` |
 | `Edm.DateTime` | `datetime'…'` | `LogSet(datetime'2024-11-13T00:00:00')` |
-| Composite | `Name=value` pairs, comma-separated | `POItemSet(Ebeln='4500000000',Ebelp='00010')` |
+| Composite | `Name=value` pairs, comma-separated | `ItemSet(Ebeln='4500000000',Ebelp='00010')` |
 
 Keys travel in **external** format — the ALPHA/conversion-exit-converted form the user sees.
 `io_tech_request_context->get_converted_keys( )` hands them to your DPC already converted to
@@ -79,15 +79,15 @@ internal format; `get_keys( )` returns them raw. See
 ## Navigation and `$expand`
 
 ```
-GET /sap/opu/odata/sap/ZSM_SRV/POHeaderSet('4500000005')/HeadToItemNav
-GET /sap/opu/odata/sap/ZSM_SRV/POHeaderSet('4500000005')?$expand=HeadToItemNav
-GET /sap/opu/odata/sap/ZSM_SRV/POHeaderSet?$expand=HeadToItemNav
-GET /sap/opu/odata/sap/ZSM_SRV/POHeaderSet('4500000005')?$expand=HeadToItemNav/ItemToSchedNav
+GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet('4500000005')/HeaderToItemNav
+GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet('4500000005')?$expand=HeaderToItemNav
+GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet?$expand=HeaderToItemNav
+GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet('4500000005')?$expand=HeaderToItemNav/ItemToScheduleLineNav
 ```
 
 - The **first** form *navigates* — it returns the children only.
 - The **second** form *expands* — it returns the parent with the children inline.
-- No slash before `?`. `…POHeaderSet('4500000005')?$expand=…` is the canonical form.
+- No slash before `?`. `…HeaderSet('4500000005')?$expand=…` is the canonical form.
 - Multi-level expands use `/` between navigation property names; several expands are
   comma-separated.
 
@@ -101,12 +101,12 @@ On the ABAP side, navigation is served by `GET_ENTITYSET` (via `it_navigation_pa
 | `$filter` | `?$filter=Bukrs eq 'CC01'` | See below |
 | `$orderby` | `?$orderby=Erdat desc,Ebeln asc` | `asc` is the default |
 | `$select` | `?$select=Ernam,Bukrs,Ebeln` | Comma-separated, no spaces |
-| `$expand` | `?$expand=HeadToItemNav` | See above |
+| `$expand` | `?$expand=HeaderToItemNav` | See above |
 | `$top` | `?$top=10` | Page size |
 | `$skip` | `?$skip=10` | Offset |
 | `$inlinecount` | `?$inlinecount=allpages` | `allpages` or `none`; `allpages` adds `__count` to the response |
 | `$format` | `?$format=json` | `json` or `xml` |
-| `$count` | `POHeaderSet/$count` | **Path segment**, not a query option. Returns a bare integer as `text/plain`. |
+| `$count` | `HeaderSet/$count` | **Path segment**, not a query option. Returns a bare integer as `text/plain`. |
 | `$value` | `DocumentSet('…')/$value` | Path segment — raw property value or media content |
 | `$metadata` | `ZSM_SRV/$metadata` | Path segment |
 | `$batch` | `ZSM_SRV/$batch` | Path segment, `POST` only — see [`../BATCH/README.md`](../BATCH/README.md) |
@@ -114,9 +114,9 @@ On the ABAP side, navigation is served by `GET_ENTITYSET` (via `it_navigation_pa
 ### `$top` / `$skip` paging
 
 ```
-GET /sap/opu/odata/sap/ZSM_SRV/POHeaderSet?$top=10                        page 1
-GET /sap/opu/odata/sap/ZSM_SRV/POHeaderSet?$top=10&$skip=10               page 2
-GET /sap/opu/odata/sap/ZSM_SRV/POHeaderSet?$top=10&$skip=10&$inlinecount=allpages
+GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet?$top=10                          page 1
+GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet?$top=10&$skip=10                 page 2
+GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet?$top=10&$skip=10&$inlinecount=allpages
 ```
 
 Combine `$top`/`$skip` with `$orderby` for stable paging — without a deterministic sort order
@@ -125,7 +125,7 @@ the "next page" is not well defined.
 ### `$count` vs `$inlinecount`
 
 - `$count` is a **path segment** returning only a number:
-  `GET …/POHeaderSet/$count` → `137`
+  `GET …/HeaderSet/$count` → `137`
 - `$inlinecount=allpages` is a **query option** that adds the total to a normal collection
   response, so one request returns both the page and the total:
 
@@ -203,7 +203,7 @@ is passed through to the DPC as the **`IV_SEARCH_STRING`** importing parameter o
 `GET_ENTITYSET`, which the implementation may interpret however the application requires:
 
 ```
-GET /sap/opu/odata/sap/ZSM_SRV/POHeaderSet?search=example
+GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet?search=example
 ```
 
 ```abap
@@ -232,7 +232,7 @@ parameters and are release- and configuration-dependent.
 | `$format=xlsx` | **SAP-specific.** Spreadsheet export. Not an OASIS OData V2 `$format` value — availability depends on the SAP Gateway release and on the service/hub configuration. Do not rely on it as a standard feature. |
 
 ```
-GET /sap/opu/odata/sap/ZSM_SRV/POHeaderSet?$format=json&sap-language=EN
+GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet?$format=json&sap-language=EN
 ```
 
 ## Modifying operations

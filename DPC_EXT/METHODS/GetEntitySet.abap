@@ -373,7 +373,7 @@
 *& reach the service. The search help does not carry your application's
 *& HR authorization concept. Enforce it here, or do not expose this set.
 *&---------------------------------------------------------------------
-  METHOD valuehelpset_get_entityset.
+  METHOD personnelvhset_get_entityset.
 
     CONSTANTS lc_shlp_name TYPE shlpname VALUE 'PM02'.
     " Always cap a value help. An uncapped F4 over HR master data can

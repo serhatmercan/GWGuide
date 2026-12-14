@@ -122,20 +122,20 @@ LICENSE
 
 | Purpose | Example |
 |---|---|
-| Entity set | `GET /sap/opu/odata/sap/ZSM_SRV/POHeaderSet` |
-| Single entity | `GET /sap/opu/odata/sap/ZSM_SRV/POHeaderSet('4500000005')` |
-| Composite key | `GET /sap/opu/odata/sap/ZSM_SRV/POItemSet(Ebeln='4500000000',Ebelp='00010')` |
+| Entity set | `GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet` |
+| Single entity | `GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet('4500000005')` |
+| Composite key | `GET /sap/opu/odata/sap/ZSM_SRV/ItemSet(Ebeln='4500000000',Ebelp='00010')` |
 | Numeric key | `GET /sap/opu/odata/sap/ZSM_SRV/ProductSet(42)` |
 | GUID key | `GET /sap/opu/odata/sap/ZSM_SRV/DocumentSet(guid'005056a5-1f2e-1eda-8fb2-1a2b3c4d5e6f')` |
-| `$filter` | `GET /sap/opu/odata/sap/ZSM_SRV/POHeaderSet?$filter=Erdat ge datetime'2021-12-26T00:00:00'` |
-| `$filter` with a quote | `GET /sap/opu/odata/sap/ZSM_SRV/POHeaderSet?$filter=Ernam eq 'O''Brien'` |
-| `$orderby` | `GET /sap/opu/odata/sap/ZSM_SRV/POHeaderSet?$orderby=Erdat desc` |
-| `$select` | `GET /sap/opu/odata/sap/ZSM_SRV/POHeaderSet?$select=Ernam,Bukrs,Ebeln` |
-| `$expand` | `GET /sap/opu/odata/sap/ZSM_SRV/POHeaderSet('4500000005')?$expand=HeadToItemNav` |
-| Navigation | `GET /sap/opu/odata/sap/ZSM_SRV/POHeaderSet('4500000005')/HeadToItemNav` |
-| `$top` / `$skip` | `GET /sap/opu/odata/sap/ZSM_SRV/POHeaderSet?$top=10&$skip=10` |
-| `$count` | `GET /sap/opu/odata/sap/ZSM_SRV/POHeaderSet/$count` |
-| `$inlinecount` | `GET /sap/opu/odata/sap/ZSM_SRV/POHeaderSet?$inlinecount=allpages` |
+| `$filter` | `GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet?$filter=Erdat ge datetime'2021-12-26T00:00:00'` |
+| `$filter` with a quote | `GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet?$filter=Ernam eq 'O''Brien'` |
+| `$orderby` | `GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet?$orderby=Erdat desc` |
+| `$select` | `GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet?$select=Ernam,Bukrs,Ebeln` |
+| `$expand` | `GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet('4500000005')?$expand=HeaderToItemNav` |
+| Navigation | `GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet('4500000005')/HeaderToItemNav` |
+| `$top` / `$skip` | `GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet?$top=10&$skip=10` |
+| `$count` | `GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet/$count` |
+| `$inlinecount` | `GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet?$inlinecount=allpages` |
 | `$value` (media) | `GET /sap/opu/odata/sap/ZSM_SRV/DocumentSet('0000000001')/$value` |
 | `$metadata` | `GET /sap/opu/odata/sap/ZSM_SRV/$metadata` |
 | `$batch` | `POST /sap/opu/odata/sap/ZSM_SRV/$batch` |

@@ -14,7 +14,7 @@ All entries are **standard SAP objects**. Nothing here is customer-specific.
 including its search-help exit and returns a flat result list. See the value-help example in
 [`../DPC_EXT/METHODS/GetEntitySet.abap`](../DPC_EXT/METHODS/GetEntitySet.abap).
 
-**2. Read the underlying tables yourself** and expose them as a `*ValueHelpSet` — usually
+**2. Read the underlying tables yourself** and expose them as a `*VHSet` — usually
 simpler and easier to page. The check/text tables are listed in
 [`ValueHelpSources.md`](ValueHelpSources.md).
 

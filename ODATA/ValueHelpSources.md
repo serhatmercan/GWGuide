@@ -1,6 +1,6 @@
 # Field-Level Value Help Sources — DDIC Check Tables and Text Tables
 
-Reference for building **custom OData value helps** — either a dedicated `*ValueHelpSet`
+Reference for building **custom OData value helps** — either a dedicated `*VHSet`
 entity set backed by a `GET_ENTITYSET`, or a `com.sap.vocabularies.Common.v1.ValueList`
 vocabulary annotation in `MPC_EXT`.
 
