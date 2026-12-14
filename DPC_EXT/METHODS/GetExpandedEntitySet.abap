@@ -9,8 +9,8 @@
 *&   - identifiers such as zcl_zsm_mpc_ext, zsm_* and
 *&     ZSM_FM_READ_DEEP_HEADERS are placeholders - replace them with the
 *&     types your SEGW project generated
-*&   - helper objects (mo_context, lo_dp_facade, ...) come from the
-*&     generated DPC class
+*&   - helper objects (mo_context, data_provider_facade, ...) come
+*&     from the generated DPC class
 *&
 *& Implement GET_EXPANDED_ENTITYSET (not GET_EXPANDED_ENTITY) whenever a
 *& COLLECTION is requested with $expand. The framework routes:
@@ -38,12 +38,12 @@
   " report the navigation properties that were resolved here.
   METHOD /iwbep/if_mgw_appl_srv_runtime~get_expanded_entityset.
 
-    DATA lt_deep    TYPE STANDARD TABLE OF zcl_zsm_mpc_ext=>ts_deep WITH DEFAULT KEY.
-    DATA ls_header  TYPE zsm_s_header.
-    DATA lt_items   TYPE zsm_tt_item.
-    DATA lt_objects TYPE zsm_tt_object.
-    DATA lt_return  TYPE bapiret2_t.
-    DATA lv_error   TYPE abap_bool.
+    DATA deep_entities  TYPE STANDARD TABLE OF zcl_zsm_mpc_ext=>ts_deep WITH DEFAULT KEY.
+    DATA header         TYPE zsm_s_header.
+    DATA header_items   TYPE zsm_tt_item.
+    DATA header_objects TYPE zsm_tt_object.
+    DATA bapi_messages  TYPE bapiret2_t.
+    DATA has_error      TYPE abap_bool.
 
     CASE io_tech_request_context->get_entity_type_name( ).
       WHEN 'Deep'.
@@ -53,14 +53,14 @@
         "    convert_select_option( ) applies the conversion exit and
         "    preserves the real sign/option semantics (EQ, BT, CP, ...).
         " ---------------------------------------------------------------
-        DATA(lo_filter) = io_tech_request_context->get_filter( ).
-        DATA lr_key TYPE RANGE OF zsm_e_header_key.
+        DATA(request_filter) = io_tech_request_context->get_filter( ).
+        DATA header_key_range TYPE RANGE OF zsm_e_header_key.
 
-        LOOP AT lo_filter->get_filter_select_options( ) ASSIGNING FIELD-SYMBOL(<ls_select_option>).
-          CASE <ls_select_option>-property.
+        LOOP AT request_filter->get_filter_select_options( ) ASSIGNING FIELD-SYMBOL(<select_option>).
+          CASE <select_option>-property.
             WHEN 'Key'.
-              lo_filter->convert_select_option( EXPORTING is_select_option = <ls_select_option>
-                                                IMPORTING et_select_option = lr_key ).
+              request_filter->convert_select_option( EXPORTING is_select_option = <select_option>
+                                                     IMPORTING et_select_option = header_key_range ).
           ENDCASE.
         ENDLOOP.
 
@@ -70,28 +70,28 @@
         "    filter to its first entry.
         " ---------------------------------------------------------------
         CALL FUNCTION 'ZSM_FM_READ_DEEP_HEADERS'
-          EXPORTING ir_key     = lr_key
-          IMPORTING ev_error   = lv_error
-                    es_header  = ls_header
-          TABLES    it_items   = lt_items
-                    it_objects = lt_objects
-                    et_return  = lt_return.
+          EXPORTING header_key_range = header_key_range
+          IMPORTING has_error        = has_error
+                    header           = header
+          TABLES    items            = header_items
+                    objects          = header_objects
+                    bapi_messages    = bapi_messages.
 
         " ---------------------------------------------------------------
         " 3) Backend failure must NOT become an empty HTTP 200.
         "    Check E, A and X (GW Rule 5.4).
         " ---------------------------------------------------------------
-        DATA(lo_message_container) = mo_context->get_message_container( ).
+        DATA(messages) = mo_context->get_message_container( ).
 
-        IF lv_error = abap_true
-        OR line_exists( lt_return[ type = 'E' ] )
-        OR line_exists( lt_return[ type = 'A' ] )
-        OR line_exists( lt_return[ type = 'X' ] ).
-          lo_message_container->add_messages_from_bapi( it_bapi_messages          = lt_return
-                                                        iv_add_to_response_header = abap_true ).
+        IF has_error = abap_true
+        OR line_exists( bapi_messages[ type = 'E' ] )
+        OR line_exists( bapi_messages[ type = 'A' ] )
+        OR line_exists( bapi_messages[ type = 'X' ] ).
+          messages->add_messages_from_bapi( it_bapi_messages          = bapi_messages
+                                            iv_add_to_response_header = abap_true ).
 
           RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                                  message_container = lo_message_container
+                                  message_container = messages
                                   http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
         ENDIF.
 
@@ -101,15 +101,15 @@
         "    navigation properties of the entity type - see
         "    MPC_EXT/TYPES/Types.abap.
         " ---------------------------------------------------------------
-        APPEND VALUE #( BASE CORRESPONDING #( ls_header )
-                        items   = CORRESPONDING #( lt_items )
-                        objects = CORRESPONDING #( lt_objects ) ) TO lt_deep.
+        APPEND VALUE #( BASE CORRESPONDING #( header )
+                        items   = CORRESPONDING #( header_items )
+                        objects = CORRESPONDING #( header_objects ) ) TO deep_entities.
 
         " Alternative construction style - functionally equivalent, pick ONE:
-*        APPEND INITIAL LINE TO lt_deep ASSIGNING FIELD-SYMBOL(<ls_deep>).
-*        <ls_deep>         = CORRESPONDING #( ls_header ).
-*        <ls_deep>-items   = CORRESPONDING #( lt_items ).
-*        <ls_deep>-objects = CORRESPONDING #( lt_objects ).
+*        APPEND INITIAL LINE TO deep_entities ASSIGNING FIELD-SYMBOL(<deep_entity>).
+*        <deep_entity>         = CORRESPONDING #( header ).
+*        <deep_entity>-items   = CORRESPONDING #( header_items ).
+*        <deep_entity>-objects = CORRESPONDING #( header_objects ).
 
         " ---------------------------------------------------------------
         " 5) Return the collection and declare which $expand clauses this
@@ -117,14 +117,14 @@
         "    framework tries to resolve them again.
         "    et_expanded_tech_clauses -> technical (ABAP) component names.
         " ---------------------------------------------------------------
-        copy_data_to_ref( EXPORTING is_data = lt_deep
+        copy_data_to_ref( EXPORTING is_data = deep_entities
                           CHANGING  cr_data = er_entityset ).
 
         et_expanded_tech_clauses = VALUE #( ( `ITEMS` ) ( `OBJECTS` ) ).
 
         " Non-error messages (S / W / I) still belong in the response.
-        lo_message_container->add_messages_from_bapi( it_bapi_messages          = lt_return
-                                                      iv_add_to_response_header = abap_true ).
+        messages->add_messages_from_bapi( it_bapi_messages          = bapi_messages
+                                          iv_add_to_response_header = abap_true ).
 
       WHEN OTHERS.
         " Everything this method does not handle itself must fall back to
@@ -163,27 +163,27 @@
     CASE io_tech_request_context->get_entity_type_name( ).
       WHEN 'Header'.
 
-        DATA lt_details         TYPE STANDARD TABLE OF zcl_zsm_mpc_ext=>ts_detail    WITH DEFAULT KEY.
-        DATA lt_multi_item_deep TYPE STANDARD TABLE OF zcl_zsm_mpc_ext=>ts_multi_item_deep WITH DEFAULT KEY.
-        DATA lt_multi_deep      TYPE STANDARD TABLE OF zcl_zsm_mpc_ext=>ts_multi_deep      WITH DEFAULT KEY.
+        DATA sample_details TYPE STANDARD TABLE OF zcl_zsm_mpc_ext=>ts_detail    WITH DEFAULT KEY.
+        DATA sample_items   TYPE STANDARD TABLE OF zcl_zsm_mpc_ext=>ts_multi_item_deep WITH DEFAULT KEY.
+        DATA sample_headers TYPE STANDARD TABLE OF zcl_zsm_mpc_ext=>ts_multi_deep      WITH DEFAULT KEY.
 
         " Sample data only - each row carries its own components.
-        lt_details = VALUE #( ( id = '01' key = '001' type = 'ABC' message = 'Test I'   )
-                              ( id = '01' key = '001' type = 'ABC' message = 'Test II'  )
-                              ( id = '01' key = '001' type = 'DEF' message = 'Test III' )
-                              ( id = '01' key = '002' type = 'ABC' message = 'Test IV'  )
-                              ( id = '01' key = '002' type = 'GHI' message = 'Test V'   ) ).
+        sample_details = VALUE #( ( id = '01' key = '001' type = 'ABC' message = 'Test I'   )
+                                  ( id = '01' key = '001' type = 'ABC' message = 'Test II'  )
+                                  ( id = '01' key = '001' type = 'DEF' message = 'Test III' )
+                                  ( id = '01' key = '002' type = 'ABC' message = 'Test IV'  )
+                                  ( id = '01' key = '002' type = 'GHI' message = 'Test V'   ) ).
 
-        lt_multi_item_deep = VALUE #( ( id      = '01'
-                                        key     = '001'
-                                        text    = 'Text'
-                                        details = CORRESPONDING #( lt_details ) ) ).
+        sample_items = VALUE #( ( id      = '01'
+                                  key     = '001'
+                                  text    = 'Text'
+                                  details = CORRESPONDING #( sample_details ) ) ).
 
-        lt_multi_deep = VALUE #( ( id    = '01'
-                                   value = 'JDOE'
-                                   items = CORRESPONDING #( lt_multi_item_deep ) ) ).
+        sample_headers = VALUE #( ( id    = '01'
+                                    value = 'JDOE'
+                                    items = CORRESPONDING #( sample_items ) ) ).
 
-        copy_data_to_ref( EXPORTING is_data = lt_multi_deep
+        copy_data_to_ref( EXPORTING is_data = sample_headers
                           CHANGING  cr_data = er_entityset ).
 
         " Both nesting levels are resolved here, so both are declared.
