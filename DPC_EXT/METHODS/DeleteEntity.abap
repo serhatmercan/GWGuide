@@ -22,6 +22,10 @@
 *& with several operations a commit here would break its atomicity (see
 *& BATCH/README.md). Run every check before the DELETE: a request that
 *& fails after it is not rolled back by the framework (GW Rule 6.3).
+*&
+*& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14,
+*&              syntax-checked only (carrier zcl_zsm_dpc_delete_entity;
+*&              placeholder table zsm_t_material not created)
 *&---------------------------------------------------------------------
 
   METHOD xxxset_delete_entity.
