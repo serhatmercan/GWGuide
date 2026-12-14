@@ -20,10 +20,10 @@
 *& invented in this repository.
 *&
 *& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14,
-*&              carrier zcl_zsm_dpc_create_entity
+*&              activated, carrier zcl_zsm_dpc_7b_a
 *&---------------------------------------------------------------------
 
-  METHOD header_create_entity.
+  METHOD headerset_create_entity.
 
     DATA entity        LIKE er_entity.
     DATA bapi_messages TYPE bapiret2_t.
@@ -55,7 +55,8 @@
     ENDTRY.
 
     " ---------------------------------------------------------------
-    " 2) <-- perform the actual create here (BAPI / RFC / INSERT).
+    " 2) <-- BUSINESS AUTHORIZATION CHECK BELONGS HERE.
+    "    <-- perform the actual create here (BAPI / RFC / INSERT).
     "        Then:
     "          - add the messages to the container
     "          - on E / A / X: raise (GW Rule 5.4)
