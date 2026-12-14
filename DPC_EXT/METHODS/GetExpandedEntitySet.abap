@@ -32,6 +32,13 @@
 *& Note the difference from GET_EXPANDED_ENTITY: the entity-SET variant
 *& additionally receives the query options (filter / order / paging /
 *& filter string) and exports ER_ENTITYSET instead of ER_ENTITY.
+*&
+*& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14
+*&   first body          syntax-checked only (carrier
+*&                       zcl_zsm_dpc_expanded_set; placeholders
+*&                       zsm_s_header, zsm_tt_item, zsm_tt_object,
+*&                       zsm_e_header_key not created)
+*&   multi-level example activated, carrier zcl_zsm_dpc_expanded_multi
 *&---------------------------------------------------------------------
 
   " GET_EXPANDED_ENTITYSET: read header + children in one backend call and
