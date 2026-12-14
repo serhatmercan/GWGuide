@@ -51,7 +51,7 @@
     " 1) Dispatch. An unknown function import must NOT return an empty
     "    HTTP 200 - that hides a modelling/typo error from the caller.
     " ---------------------------------------------------------------
-    IF iv_action_name <> 'GetData'.
+    IF iv_action_name <> 'GetResult'.
       " An operation the service does not offer: answer 501, as the
       " framework does (GW Rule 4.1).
       " zsm_msg 005: Function import &1 is not supported
@@ -73,7 +73,7 @@
     "    Prefer it over get_parameters( ), which returns raw external
     "    values you would have to convert yourself.
     " ---------------------------------------------------------------
-    DATA ls_parameters TYPE zcl_zsm_mpc_ext=>ts_getdata_params.
+    DATA ls_parameters TYPE zcl_zsm_mpc_ext=>ts_getresult_params.
 
     io_tech_request_context->get_converted_parameters( IMPORTING es_parameter_values = ls_parameters ).
 

@@ -26,7 +26,7 @@
 
     CONSTANTS lc_default_mime TYPE string VALUE 'application/octet-stream'.
 
-    DATA lt_documents TYPE STANDARD TABLE OF zsm_s_dms_data WITH DEFAULT KEY.
+    DATA lt_documents TYPE STANDARD TABLE OF zsm_s_document_content WITH DEFAULT KEY.
     DATA ls_stream    TYPE ty_s_media_resource.
 
     DATA(lo_message_container) = mo_context->get_message_container( ).
