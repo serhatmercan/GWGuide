@@ -42,10 +42,10 @@
 *&---------------------------------------------------------------------
   METHOD /iwbep/if_mgw_appl_srv_runtime~execute_action.
 
-    DATA ls_result TYPE zcl_zsm_mpc_ext=>ts_action_result.
-    DATA lt_return TYPE bapiret2_t.
+    DATA result        TYPE zcl_zsm_mpc_ext=>ts_action_result.
+    DATA bapi_messages TYPE bapiret2_t.
 
-    DATA(lo_message_container) = mo_context->get_message_container( ).
+    DATA(messages) = mo_context->get_message_container( ).
 
     " ---------------------------------------------------------------
     " 1) Dispatch. An unknown function import must NOT return an empty
@@ -55,13 +55,13 @@
       " An operation the service does not offer: answer 501, as the
       " framework does (GW Rule 4.1).
       " zsm_msg 005: Function import &1 is not supported
-      lo_message_container->add_message( iv_msg_type   = 'E'
-                                         iv_msg_id     = 'ZSM_MSG'
-                                         iv_msg_number = '005'
-                                         iv_msg_v1     = CONV #( iv_action_name ) ).
+      messages->add_message( iv_msg_type   = 'E'
+                             iv_msg_id     = 'ZSM_MSG'
+                             iv_msg_number = '005'
+                             iv_msg_v1     = CONV #( iv_action_name ) ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_tech_exception(
-                              message_container = lo_message_container
+                              message_container = messages
                               http_status_code  = /iwbep/cx_mgw_tech_exception=>gcs_http_status_codes-not_implemented ).
     ENDIF.
 
@@ -73,25 +73,25 @@
     "    Prefer it over get_parameters( ), which returns raw external
     "    values you would have to convert yourself.
     " ---------------------------------------------------------------
-    DATA ls_parameters TYPE zcl_zsm_mpc_ext=>ts_getresult_params.
+    DATA input_parameters TYPE zcl_zsm_mpc_ext=>ts_getresult_params.
 
-    io_tech_request_context->get_converted_parameters( IMPORTING es_parameter_values = ls_parameters ).
+    io_tech_request_context->get_converted_parameters( IMPORTING es_parameter_values = input_parameters ).
 
-    IF ls_parameters-key IS INITIAL.
+    IF input_parameters-key IS INITIAL.
       " zsm_msg 006: Parameter &1 is required
-      lo_message_container->add_message( iv_msg_type   = 'E'
-                                         iv_msg_id     = 'ZSM_MSG'
-                                         iv_msg_number = '006'
-                                         iv_msg_v1     = 'KEY' ).
+      messages->add_message( iv_msg_type   = 'E'
+                             iv_msg_id     = 'ZSM_MSG'
+                             iv_msg_number = '006'
+                             iv_msg_v1     = 'KEY' ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container
+                              message_container = messages
                               http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
     ENDIF.
 
     " Raw parameters, if you need the external value exactly as sent:
-*    DATA(lt_parameters) = io_tech_request_context->get_parameters( ).
-*    DATA(lv_key) = VALUE #( lt_parameters[ name = 'KEY' ]-value OPTIONAL ).
+*    DATA(raw_parameters) = io_tech_request_context->get_parameters( ).
+*    DATA(raw_key) = VALUE #( raw_parameters[ name = 'KEY' ]-value OPTIONAL ).
 
     " ---------------------------------------------------------------
     " 3) <-- BUSINESS AUTHORIZATION CHECK BELONGS HERE.
@@ -101,9 +101,9 @@
     " 4) Call the business API.
     " ---------------------------------------------------------------
     CALL FUNCTION 'ZSM_FM_READ_RESULT'
-      EXPORTING iv_key    = ls_parameters-key
-      IMPORTING es_result = ls_result
-      TABLES    et_return = lt_return.
+      EXPORTING lookup_key    = input_parameters-key
+      IMPORTING result        = result
+      TABLES    bapi_messages = bapi_messages.
 
     " ---------------------------------------------------------------
     " 5) Messages first, then the decision.
@@ -113,14 +113,14 @@
     "    exception, otherwise the client gets a generic Gateway error and
     "    the real messages are lost.
     " ---------------------------------------------------------------
-    lo_message_container->add_messages_from_bapi( it_bapi_messages          = lt_return
-                                                  iv_add_to_response_header = abap_true ).
+    messages->add_messages_from_bapi( it_bapi_messages          = bapi_messages
+                                      iv_add_to_response_header = abap_true ).
 
-    IF line_exists( lt_return[ type = 'E' ] )
-    OR line_exists( lt_return[ type = 'A' ] )
-    OR line_exists( lt_return[ type = 'X' ] ).
+    IF line_exists( bapi_messages[ type = 'E' ] )
+    OR line_exists( bapi_messages[ type = 'A' ] )
+    OR line_exists( bapi_messages[ type = 'X' ] ).
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container
+                              message_container = messages
                               http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
     ENDIF.
 
@@ -136,7 +136,7 @@
     " ---------------------------------------------------------------
     " 7) Return the modelled return type.
     " ---------------------------------------------------------------
-    copy_data_to_ref( EXPORTING is_data = ls_result
+    copy_data_to_ref( EXPORTING is_data = result
                       CHANGING  cr_data = er_data ).
 
   ENDMETHOD.
@@ -147,35 +147,35 @@
 *&---------------------------------------------------------------------
   METHOD /iwbep/if_mgw_appl_srv_runtime~execute_action.
 
-    DATA(lo_message_container) = mo_context->get_message_container( ).
+    DATA(messages) = mo_context->get_message_container( ).
 
     IF iv_action_name <> 'CheckMaterial'.
       " An operation the service does not offer: answer 501, as the
       " framework does (GW Rule 4.1).
       " zsm_msg 005: Function import &1 is not supported
-      lo_message_container->add_message( iv_msg_type   = 'E'
-                                         iv_msg_id     = 'ZSM_MSG'
-                                         iv_msg_number = '005'
-                                         iv_msg_v1     = CONV #( iv_action_name ) ).
+      messages->add_message( iv_msg_type   = 'E'
+                             iv_msg_id     = 'ZSM_MSG'
+                             iv_msg_number = '005'
+                             iv_msg_v1     = CONV #( iv_action_name ) ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_tech_exception(
-                              message_container = lo_message_container
+                              message_container = messages
                               http_status_code  = /iwbep/cx_mgw_tech_exception=>gcs_http_status_codes-not_implemented ).
     ENDIF.
 
-    DATA ls_parameters TYPE zcl_zsm_mpc_ext=>ts_checkmaterial_params.
+    DATA input_parameters TYPE zcl_zsm_mpc_ext=>ts_checkmaterial_params.
 
-    io_tech_request_context->get_converted_parameters( IMPORTING es_parameter_values = ls_parameters ).
+    io_tech_request_context->get_converted_parameters( IMPORTING es_parameter_values = input_parameters ).
 
-    IF ls_parameters-material IS INITIAL.
+    IF input_parameters-material IS INITIAL.
       " zsm_msg 006: Parameter &1 is required
-      lo_message_container->add_message( iv_msg_type   = 'E'
-                                         iv_msg_id     = 'ZSM_MSG'
-                                         iv_msg_number = '006'
-                                         iv_msg_v1     = 'MATERIAL' ).
+      messages->add_message( iv_msg_type   = 'E'
+                             iv_msg_id     = 'ZSM_MSG'
+                             iv_msg_number = '006'
+                             iv_msg_v1     = 'MATERIAL' ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container
+                              message_container = messages
                               http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
     ENDIF.
 
@@ -184,30 +184,30 @@
     "     underlying object is restricted.
 
     TRY.
-        DATA(ls_result) = VALUE zcl_zsm_mpc_ext=>ts_material_check(
-                                    material = ls_parameters-material
-                                    exists   = NEW zcl_zsm_material_checker( )->check_exists(
-                                                       iv_material = ls_parameters-material ) ).
+        DATA(result) = VALUE zcl_zsm_mpc_ext=>ts_material_check(
+                                 material = input_parameters-material
+                                 exists   = NEW zcl_zsm_material_checker( )->check_exists(
+                                                    material = input_parameters-material ) ).
 
-      CATCH cx_root INTO DATA(lx_root).
+      CATCH cx_root INTO DATA(unexpected_error).
         " An unexpected failure is TECHNICAL, not a business rejection,
         " and its raw text must not reach the client - it can disclose
         " program, table and structure names. That includes PREVIOUS: the
         " framework puts the text and class name of every exception in the
         " chain into the error details (GW Rule 5.5).
-        " <-- WRITE lx_root TO THE APPLICATION LOG HERE.
+        " <-- WRITE unexpected_error TO THE APPLICATION LOG HERE.
         "     ABAPGuide Rule 8.8; ABAPGuide 18-Debugging/README.md,
         "     "Application Log (BAL)".
         " zsm_msg 010: The request could not be processed. Please contact support.
-        lo_message_container->add_message( iv_msg_type   = 'E'
-                                           iv_msg_id     = 'ZSM_MSG'
-                                           iv_msg_number = '010' ).
+        messages->add_message( iv_msg_type   = 'E'
+                               iv_msg_id     = 'ZSM_MSG'
+                               iv_msg_number = '010' ).
 
         RAISE EXCEPTION NEW /iwbep/cx_mgw_tech_exception(
-                                message_container = lo_message_container ).
+                                message_container = messages ).
     ENDTRY.
 
-    copy_data_to_ref( EXPORTING is_data = ls_result
+    copy_data_to_ref( EXPORTING is_data = result
                       CHANGING  cr_data = er_data ).
 
   ENDMETHOD.
