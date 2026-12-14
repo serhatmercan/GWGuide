@@ -10,9 +10,9 @@
 *&
 *& TERMINOLOGY (OData V2 / SAP Gateway)
 *& A non-CRUDQ operation is a FUNCTION IMPORT. It is modelled in SEGW
-*& under "Function Imports" (the SEGW tree labels the node "Actions") and
-*& implemented in /IWBEP/IF_MGW_APPL_SRV_RUNTIME~EXECUTE_ACTION. These are
-*& not OData V4 actions/functions and not RAP actions.
+*& under "Function Imports" and implemented in
+*& /IWBEP/IF_MGW_APPL_SRV_RUNTIME~EXECUTE_ACTION. These are not OData V4
+*& actions/functions and not RAP actions.
 *&
 *& HTTP METHOD
 *& A function import is modelled for GET or POST:
@@ -36,8 +36,8 @@
 *& is invented in this repository.
 *&
 *& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14
-*&   Example 1  activated, carrier zcl_zsm_dpc_action_fm
-*&   Example 2  syntax-checked only (carrier zcl_zsm_dpc_action_read;
+*&   Example 1  activated, carrier zcl_zsm_dpc_7b_a
+*&   Example 2  syntax-checked only (carrier zcl_zsm_dpc_7b_g;
 *&              placeholder zcl_zsm_material_checker not created)
 *&---------------------------------------------------------------------
 
@@ -89,7 +89,7 @@
       messages->add_message( iv_msg_type   = 'E'
                              iv_msg_id     = 'ZSM_MSG'
                              iv_msg_number = '006'
-                             iv_msg_v1     = 'KEY' ).
+                             iv_msg_v1     = 'Key' ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
                               message_container = messages
@@ -98,6 +98,8 @@
 
     " Raw parameters, if you need the external value exactly as sent:
 *    DATA(raw_parameters) = io_tech_request_context->get_parameters( ).
+*    " The name here is the technical (upper-case) parameter name
+*    " [verify in your system].
 *    DATA(raw_key) = VALUE #( raw_parameters[ name = 'KEY' ]-value OPTIONAL ).
 
     " ---------------------------------------------------------------
@@ -180,7 +182,7 @@
       messages->add_message( iv_msg_type   = 'E'
                              iv_msg_id     = 'ZSM_MSG'
                              iv_msg_number = '006'
-                             iv_msg_v1     = 'MATERIAL' ).
+                             iv_msg_v1     = 'Material' ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
                               message_container = messages
@@ -196,6 +198,12 @@
                                  material = input_parameters-material
                                  exists   = NEW zcl_zsm_material_checker( )->check_exists(
                                                     material = input_parameters-material ) ).
+
+      CATCH /iwbep/cx_mgw_base_exception INTO DATA(gateway_error).
+        " A Gateway exception raised inside the TRY already carries its
+        " category and HTTP status: pass it on unchanged, so that cx_root
+        " below does not report a business rejection as technical.
+        RAISE EXCEPTION gateway_error.
 
       CATCH cx_root INTO DATA(unexpected_error).
         " An unexpected failure is TECHNICAL, not a business rejection,
