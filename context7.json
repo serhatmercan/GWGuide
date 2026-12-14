@@ -3,6 +3,7 @@
   "projectTitle": "GWGuide",
   "description": "A practical classic SAP Gateway reference: SEGW projects, MPC_EXT and DPC_EXT method bodies and OData V2, with a numbered rule set for Gateway services and a compact rule file for AI assistants.",
   "folders": [
+    "ADMINISTRATION",
     "BATCH",
     "DATA_MODEL",
     "DESTINATION",
@@ -10,7 +11,8 @@
     "DPC_EXT",
     "MPC_EXT",
     "ODATA",
-    "SYSTEM"
+    "SYSTEM",
+    "TROUBLESHOOTING"
   ],
   "excludeFolders": [
     ".claude",
