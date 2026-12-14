@@ -13,6 +13,11 @@ to build a key/description value help yourself.
 
 All entries are **standard SAP** fields and tables.
 
+> 🔐 **Some sources hold personal data.** User names (`USR21` / `ADRP`) and customers
+> (`KNA1`) identify people. A value help over them is a read like any other: check
+> authorization, require a filter or a search string, bound the result and project only
+> the fields needed to pick an entry (GW Rule 7.5; ABAPGuide Rule 8.8 for logging).
+
 ## How to use an entry
 
 Take the material group (`Matkl` / `Wgbez` in the table below) as an example: values live in
@@ -42,7 +47,7 @@ For small, stable domains prefer a fixed-value dropdown instead — `set_drop_do
 | Auart | Bezei | T350 | TVAKT | Sales Document Type |
 | Auart | Txt30 | | T003P | Order Type |
 | Blart | Ltext | T003 | T003T | Document Type |
-| Bname | | USR02 | | User Name |
+| Bname | Name_first, Name_last | USR21 | ADRP | User Name |
 | Bsart | Batxt | T161 | T161T | Purchasing Document Type |
 | Bschl | Ltext | TBSL | TBSLT | **Posting Key** |
 | Bukrs | Butxt | T001 | | **Company Code** |
@@ -86,6 +91,9 @@ Notes:
   fallback when no text exists in the logon language.
 - Where the *Check / Selection Table* column is blank, the values come from the application
   table itself (e.g. `MATNR` from `MARA`, with descriptions in `MAKT`).
+- `USR21` maps the user name to an address person number; the name itself is in `ADRP`
+  (join on `PERSNUMBER`). `USR02` holds logon data, not the name. A user list usually also
+  needs a scope such as dialog users that are not locked - verify the fields in your system.
 - `BUT000` / business-partner-based lookups vary by BP role configuration and are not listed
   here; verify the intended role and field in your own system before using one as a value help.
 
