@@ -21,7 +21,7 @@
 *& while WHERE matnr = '000000000000004711' works.
 *&
 *& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14,
-*&              carrier zcl_zsm_dpc_get_entity
+*&              activated, carrier zcl_zsm_dpc_get_entity
 *&---------------------------------------------------------------------
 
   METHOD xxxset_get_entity.
