@@ -44,6 +44,13 @@
 *& authorize the business data returned. Add the application's own
 *& authorization to the selection or filter the result accordingly. No
 *& authorization object is invented in this repository.
+*&
+*& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14
+*&   Examples 1, 5  activated, carrier zcl_zsm_dpc_set_enrich
+*&   Example 2      activated, carrier zcl_zsm_dpc_set_query
+*&   Example 3      activated after a fix, carrier zcl_zsm_dpc_set_rfc
+*&   Example 4      activated, carrier zcl_zsm_dpc_set_orderby
+*&   Example 6      activated, carrier zcl_zsm_dpc_set_paging
 *&---------------------------------------------------------------------
 
 
@@ -205,7 +212,9 @@
 
     DATA user_details  TYPE zcl_zsm_mpc_ext=>tt_user_detail.
     DATA bapi_messages TYPE bapiret2_t.
-    DATA error_text    TYPE string.
+    " MESSAGE in EXCEPTIONS needs a character-like field (c, n, d, t);
+    " a string is rejected by the syntax check.
+    DATA error_text    TYPE bapi_msg.
     DATA return_code   TYPE sy-subrc.
     DATA user_range    TYPE RANGE OF syuname.
 
