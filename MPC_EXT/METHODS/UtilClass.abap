@@ -32,222 +32,222 @@ CLASS zcl_zsm_mpc_util DEFINITION
   PUBLIC SECTION.
 
     METHODS constructor
-      IMPORTING io_model        TYPE REF TO /iwbep/if_mgw_odata_model
-                io_va_model     TYPE REF TO /iwbep/if_mgw_vocan_model
-                iv_service_name TYPE string OPTIONAL.
+      IMPORTING model            TYPE REF TO /iwbep/if_mgw_odata_model
+                vocabulary_model TYPE REF TO /iwbep/if_mgw_vocan_model
+                service_name     TYPE string OPTIONAL.
 
     "! Vocabulary annotation com.sap.vocabularies.Common.v1.ValueList.
-    "! @parameter iv_annotation_target | <Namespace>.<EntityType>/<Property>
-    "! @parameter iv_entity_set_name   | entity set that provides the values
-    "! @parameter iv_key_name          | property carrying the KEY - bound InOut
-    "! @parameter iv_text_name          | property carrying the DESCRIPTION - display only
+    "! @parameter annotation_target | <Namespace>.<EntityType>/<Property>
+    "! @parameter entity_set_name   | entity set that provides the values
+    "! @parameter key_property      | property carrying the KEY - bound InOut
+    "! @parameter text_property     | property carrying the DESCRIPTION - display only
     METHODS add_value_help
-      IMPORTING iv_annotation_target TYPE /iwbep/mgw_med_vocan_target
-                iv_entity_set_name   TYPE string
-                iv_key_name          TYPE string
-                iv_text_name         TYPE string.
+      IMPORTING annotation_target TYPE /iwbep/mgw_med_vocan_target
+                entity_set_name   TYPE string
+                key_property      TYPE string
+                text_property     TYPE string.
 
     METHODS add_auto_expand_include
-      IMPORTING iv_entity_name      TYPE /iwbep/med_external_name
-                iv_include_name     TYPE /iwbep/med_external_name
-                iv_dummy_field      TYPE /iwbep/med_external_name
-                iv_bind_conversions TYPE abap_bool DEFAULT abap_true
+      IMPORTING entity_name      TYPE /iwbep/med_external_name
+                include_name     TYPE /iwbep/med_external_name
+                dummy_field      TYPE /iwbep/med_external_name
+                bind_conversions TYPE abap_bool DEFAULT abap_true
       RAISING   /iwbep/cx_mgw_med_exception.
 
     METHODS set_as_email
-      IMPORTING iv_entity_name TYPE /iwbep/med_external_name
-                iv_property    TYPE /iwbep/med_external_name
+      IMPORTING entity_name TYPE /iwbep/med_external_name
+                property    TYPE /iwbep/med_external_name
       RAISING   /iwbep/cx_mgw_med_exception.
 
     "! sap:text - pairs a key property with its description property.
     METHODS set_as_text
-      IMPORTING iv_entity_name          TYPE /iwbep/med_external_name
-                iv_property             TYPE /iwbep/med_external_name
-                iv_property_description TYPE /iwbep/med_annotation_value
+      IMPORTING entity_name          TYPE /iwbep/med_external_name
+                property             TYPE /iwbep/med_external_name
+                description_property TYPE /iwbep/med_annotation_value
       RAISING   /iwbep/cx_mgw_med_exception.
 
     "! sap:unit - pairs an amount/quantity property with its unit property.
     METHODS set_as_unit
-      IMPORTING iv_entity_name   TYPE /iwbep/med_external_name
-                iv_property      TYPE /iwbep/med_external_name
-                iv_property_unit TYPE /iwbep/med_annotation_value
+      IMPORTING entity_name   TYPE /iwbep/med_external_name
+                property      TYPE /iwbep/med_external_name
+                unit_property TYPE /iwbep/med_annotation_value
       RAISING   /iwbep/cx_mgw_med_exception.
 
     METHODS set_disable_conversion_exit
-      IMPORTING iv_entity_name TYPE /iwbep/med_external_name
-                iv_property    TYPE /iwbep/med_external_name
+      IMPORTING entity_name TYPE /iwbep/med_external_name
+                property    TYPE /iwbep/med_external_name
       RAISING   /iwbep/cx_mgw_med_exception.
 
     METHODS set_display_date
-      IMPORTING iv_entity_name TYPE /iwbep/med_external_name
-                iv_property    TYPE /iwbep/med_external_name
+      IMPORTING entity_name TYPE /iwbep/med_external_name
+                property    TYPE /iwbep/med_external_name
       RAISING   /iwbep/cx_mgw_med_exception.
 
     METHODS set_display_non_negative
-      IMPORTING iv_entity_name TYPE /iwbep/med_external_name
-                iv_property    TYPE /iwbep/med_external_name
+      IMPORTING entity_name TYPE /iwbep/med_external_name
+                property    TYPE /iwbep/med_external_name
       RAISING   /iwbep/cx_mgw_med_exception.
 
     METHODS set_display_upper_case
-      IMPORTING iv_entity_name TYPE /iwbep/med_external_name
-                iv_property    TYPE /iwbep/med_external_name
+      IMPORTING entity_name TYPE /iwbep/med_external_name
+                property    TYPE /iwbep/med_external_name
       RAISING   /iwbep/cx_mgw_med_exception.
 
     "! Fixed-value dropdown: property-level value list + entity-set-level
     "! sap:semantics='fixed-values'. For small, stable domains this avoids
     "! a value-help round trip entirely.
     METHODS set_drop_down_list
-      IMPORTING iv_entity_name          TYPE /iwbep/med_external_name
-                iv_entity_set_name      TYPE /iwbep/med_external_name
-                iv_property             TYPE /iwbep/med_external_name
-                iv_property_description TYPE /iwbep/med_annotation_value
+      IMPORTING entity_name          TYPE /iwbep/med_external_name
+                entity_set_name      TYPE /iwbep/med_external_name
+                property             TYPE /iwbep/med_external_name
+                description_property TYPE /iwbep/med_annotation_value
       RAISING   /iwbep/cx_mgw_med_exception.
 
     METHODS set_filterable
-      IMPORTING iv_entity_name TYPE /iwbep/med_external_name
-                iv_property    TYPE /iwbep/med_external_name
-                iv_filterable  TYPE abap_bool DEFAULT abap_true
+      IMPORTING entity_name TYPE /iwbep/med_external_name
+                property    TYPE /iwbep/med_external_name
+                filterable  TYPE abap_bool DEFAULT abap_true
       RAISING   /iwbep/cx_mgw_med_exception.
 
     "! sap:filter-restriction='interval' - the UI offers a from/to range.
     METHODS set_filter_interval
-      IMPORTING iv_entity_name TYPE /iwbep/med_external_name
-                iv_property    TYPE /iwbep/med_external_name
+      IMPORTING entity_name TYPE /iwbep/med_external_name
+                property    TYPE /iwbep/med_external_name
       RAISING   /iwbep/cx_mgw_med_exception.
 
     "! sap:filter-restriction='multi-value' - several discrete values.
     METHODS set_filter_multi_value
-      IMPORTING iv_entity_name TYPE /iwbep/med_external_name
-                iv_property    TYPE /iwbep/med_external_name
+      IMPORTING entity_name TYPE /iwbep/med_external_name
+                property    TYPE /iwbep/med_external_name
       RAISING   /iwbep/cx_mgw_med_exception.
 
     "! sap:filter-restriction='single-value' - exactly one value.
     METHODS set_filter_single
-      IMPORTING iv_entity_name TYPE /iwbep/med_external_name
-                iv_property    TYPE /iwbep/med_external_name
+      IMPORTING entity_name TYPE /iwbep/med_external_name
+                property    TYPE /iwbep/med_external_name
       RAISING   /iwbep/cx_mgw_med_exception.
 
     "! sap:required-in-filter='true' - the client must supply this filter.
     "! Useful to stop an unbounded read of a large table.
     METHODS set_required_filter
-      IMPORTING iv_entity_name TYPE /iwbep/med_external_name
-                iv_property    TYPE /iwbep/med_external_name
+      IMPORTING entity_name TYPE /iwbep/med_external_name
+                property    TYPE /iwbep/med_external_name
       RAISING   /iwbep/cx_mgw_med_exception.
 
     "! sap:applicable-path - the named property decides at runtime whether
     "! the function import is offered.
     METHODS set_function_import_triggable
-      IMPORTING iv_action_name TYPE /iwbep/med_external_name
-                iv_property    TYPE /iwbep/med_annotation_value
+      IMPORTING function_import TYPE /iwbep/med_external_name
+                property        TYPE /iwbep/med_annotation_value
       RAISING   /iwbep/cx_mgw_med_exception.
 
     "! Makes a function import input parameter optional.
     METHODS set_function_import_nullable
-      IMPORTING iv_action_name TYPE /iwbep/med_external_name
-                iv_parameter   TYPE /iwbep/med_external_name
-                iv_nullable    TYPE abap_bool DEFAULT abap_true
+      IMPORTING function_import TYPE /iwbep/med_external_name
+                parameter_name  TYPE /iwbep/med_external_name
+                nullable        TYPE abap_bool DEFAULT abap_true
       RAISING   /iwbep/cx_mgw_med_exception.
 
     "! Static sap:label. Not translatable - prefer
     "! set_label_from_text_element( ) in productive code.
     METHODS set_label
-      IMPORTING iv_entity_name TYPE /iwbep/med_external_name
-                iv_property    TYPE /iwbep/med_external_name
-                iv_label       TYPE /iwbep/med_annotation_value
+      IMPORTING entity_name TYPE /iwbep/med_external_name
+                property    TYPE /iwbep/med_external_name
+                label       TYPE /iwbep/med_annotation_value
       RAISING   /iwbep/cx_mgw_med_exception.
 
-    "! Translatable label taken from a text symbol of io_object.
+    "! Translatable label taken from a text symbol of text_symbol_owner.
     "! Deliberately does NOT also add a static sap:label - that would
     "! override the translatable text and defeat the purpose.
     METHODS set_label_from_text_element
-      IMPORTING io_object      TYPE REF TO object
-                iv_entity_name TYPE /iwbep/med_external_name
-                iv_property    TYPE /iwbep/med_external_name
-                iv_text        TYPE textpoolky
+      IMPORTING text_symbol_owner TYPE REF TO object
+                entity_name       TYPE /iwbep/med_external_name
+                property          TYPE /iwbep/med_external_name
+                text_symbol       TYPE textpoolky
       RAISING   /iwbep/cx_mgw_med_exception.
 
     "! Turns the entity type into a media resource ($value endpoint) and
     "! marks the property that carries the MIME type.
     METHODS set_media
-      IMPORTING iv_entity_name    TYPE /iwbep/med_external_name
-                iv_mime_property  TYPE /iwbep/med_external_name
+      IMPORTING entity_name        TYPE /iwbep/med_external_name
+                mime_type_property TYPE /iwbep/med_external_name
       RAISING   /iwbep/cx_mgw_med_exception.
 
     "! Renames a property in the external (OData) model.
     METHODS set_name
-      IMPORTING iv_entity_name TYPE /iwbep/med_external_name
-                iv_property    TYPE /iwbep/med_external_name
-                iv_new_name    TYPE /iwbep/med_external_name
+      IMPORTING entity_name TYPE /iwbep/med_external_name
+                property    TYPE /iwbep/med_external_name
+                new_name    TYPE /iwbep/med_external_name
       RAISING   /iwbep/cx_mgw_med_exception.
 
     METHODS set_sortable
-      IMPORTING iv_entity_name TYPE /iwbep/med_external_name
-                iv_property    TYPE /iwbep/med_external_name
-                iv_sortable    TYPE abap_bool DEFAULT abap_true
+      IMPORTING entity_name TYPE /iwbep/med_external_name
+                property    TYPE /iwbep/med_external_name
+                sortable    TYPE abap_bool DEFAULT abap_true
       RAISING   /iwbep/cx_mgw_med_exception.
 
     METHODS set_updatable
-      IMPORTING iv_entity_name TYPE /iwbep/med_external_name
-                iv_property    TYPE /iwbep/med_external_name
-                iv_updatable   TYPE abap_bool DEFAULT abap_true
+      IMPORTING entity_name TYPE /iwbep/med_external_name
+                property    TYPE /iwbep/med_external_name
+                updatable   TYPE abap_bool DEFAULT abap_true
       RAISING   /iwbep/cx_mgw_med_exception.
 
     "! The five sap:hierarchy-* annotations that drive a UI5 TreeTable.
     "! All of them reference the SAME node-id property.
     METHODS set_tree_table_properties
-      IMPORTING iv_entity_name           TYPE /iwbep/med_external_name
-                iv_node_id_field         TYPE /iwbep/med_external_name
-                iv_level_field           TYPE /iwbep/med_external_name
-                iv_parent_relation_field TYPE /iwbep/med_external_name
-                iv_drill_down_field      TYPE /iwbep/med_external_name
-                iv_magnitude_field       TYPE /iwbep/med_external_name OPTIONAL
+      IMPORTING entity_name               TYPE /iwbep/med_external_name
+                node_id_property          TYPE /iwbep/med_external_name
+                level_property            TYPE /iwbep/med_external_name
+                parent_node_property      TYPE /iwbep/med_external_name
+                drill_state_property      TYPE /iwbep/med_external_name
+                descendant_count_property TYPE /iwbep/med_external_name OPTIONAL
       RAISING   /iwbep/cx_mgw_med_exception.
 
   PRIVATE SECTION.
 
-    CONSTANTS gc_sap                  TYPE /iwbep/med_anno_namespace   VALUE 'sap' ##NO_TEXT.
+    CONSTANTS sap_namespace                  TYPE /iwbep/med_anno_namespace   VALUE 'sap' ##NO_TEXT.
 
-    CONSTANTS gc_applicable_path      TYPE /iwbep/med_annotation_key   VALUE 'applicable-path' ##NO_TEXT.
-    CONSTANTS gc_display_format       TYPE /iwbep/med_annotation_key   VALUE 'display-format' ##NO_TEXT.
-    CONSTANTS gc_filter_restriction   TYPE /iwbep/med_annotation_key   VALUE 'filter-restriction' ##NO_TEXT.
-    CONSTANTS gc_label                TYPE /iwbep/med_annotation_key   VALUE 'label' ##NO_TEXT.
-    CONSTANTS gc_required_in_filter   TYPE /iwbep/med_annotation_key   VALUE 'required-in-filter' ##NO_TEXT.
-    CONSTANTS gc_semantics            TYPE /iwbep/med_annotation_key   VALUE 'semantics' ##NO_TEXT.
-    CONSTANTS gc_text                 TYPE /iwbep/med_annotation_key   VALUE 'text' ##NO_TEXT.
-    CONSTANTS gc_unit                 TYPE /iwbep/med_annotation_key   VALUE 'unit' ##NO_TEXT.
+    CONSTANTS applicable_path                TYPE /iwbep/med_annotation_key   VALUE 'applicable-path' ##NO_TEXT.
+    CONSTANTS display_format                 TYPE /iwbep/med_annotation_key   VALUE 'display-format' ##NO_TEXT.
+    CONSTANTS filter_restriction             TYPE /iwbep/med_annotation_key   VALUE 'filter-restriction' ##NO_TEXT.
+    CONSTANTS label_annotation               TYPE /iwbep/med_annotation_key   VALUE 'label' ##NO_TEXT.
+    CONSTANTS required_in_filter             TYPE /iwbep/med_annotation_key   VALUE 'required-in-filter' ##NO_TEXT.
+    CONSTANTS semantics                      TYPE /iwbep/med_annotation_key   VALUE 'semantics' ##NO_TEXT.
+    CONSTANTS text_annotation                TYPE /iwbep/med_annotation_key   VALUE 'text' ##NO_TEXT.
+    CONSTANTS unit_annotation                TYPE /iwbep/med_annotation_key   VALUE 'unit' ##NO_TEXT.
 
-    CONSTANTS gc_node_for             TYPE /iwbep/med_annotation_key   VALUE 'hierarchy-node-for' ##NO_TEXT.
-    CONSTANTS gc_level_for            TYPE /iwbep/med_annotation_key   VALUE 'hierarchy-level-for' ##NO_TEXT.
-    CONSTANTS gc_parent_node_for      TYPE /iwbep/med_annotation_key   VALUE 'hierarchy-parent-node-for' ##NO_TEXT.
-    CONSTANTS gc_drill_state_for      TYPE /iwbep/med_annotation_key   VALUE 'hierarchy-drill-state-for' ##NO_TEXT.
-    CONSTANTS gc_descendant_count_for TYPE /iwbep/med_annotation_key   VALUE 'hierarchy-node-descendant-count-for' ##NO_TEXT.
+    CONSTANTS hierarchy_node_for             TYPE /iwbep/med_annotation_key   VALUE 'hierarchy-node-for' ##NO_TEXT.
+    CONSTANTS hierarchy_level_for            TYPE /iwbep/med_annotation_key   VALUE 'hierarchy-level-for' ##NO_TEXT.
+    CONSTANTS hierarchy_parent_node_for      TYPE /iwbep/med_annotation_key   VALUE 'hierarchy-parent-node-for' ##NO_TEXT.
+    CONSTANTS hierarchy_drill_state_for      TYPE /iwbep/med_annotation_key   VALUE 'hierarchy-drill-state-for' ##NO_TEXT.
+    CONSTANTS hierarchy_descendant_count_for TYPE /iwbep/med_annotation_key   VALUE 'hierarchy-node-descendant-count-for' ##NO_TEXT.
 
-    CONSTANTS gc_date                 TYPE /iwbep/med_annotation_value VALUE 'Date' ##NO_TEXT.
-    CONSTANTS gc_email                TYPE /iwbep/med_annotation_value VALUE 'email' ##NO_TEXT.
-    CONSTANTS gc_fixed_values         TYPE /iwbep/med_annotation_value VALUE 'fixed-values' ##NO_TEXT.
-    CONSTANTS gc_interval             TYPE /iwbep/med_annotation_value VALUE 'interval' ##NO_TEXT.
-    CONSTANTS gc_multi_value          TYPE /iwbep/med_annotation_value VALUE 'multi-value' ##NO_TEXT.
-    CONSTANTS gc_non_negative         TYPE /iwbep/med_annotation_value VALUE 'NonNegative' ##NO_TEXT.
-    CONSTANTS gc_single_value         TYPE /iwbep/med_annotation_value VALUE 'single-value' ##NO_TEXT.
-    CONSTANTS gc_true                 TYPE /iwbep/med_annotation_value VALUE 'true' ##NO_TEXT.
-    CONSTANTS gc_upper_case           TYPE /iwbep/med_annotation_value VALUE 'UpperCase' ##NO_TEXT.
+    CONSTANTS date_display                   TYPE /iwbep/med_annotation_value VALUE 'Date' ##NO_TEXT.
+    CONSTANTS email_semantics                TYPE /iwbep/med_annotation_value VALUE 'email' ##NO_TEXT.
+    CONSTANTS fixed_values_semantics         TYPE /iwbep/med_annotation_value VALUE 'fixed-values' ##NO_TEXT.
+    CONSTANTS interval_restriction           TYPE /iwbep/med_annotation_value VALUE 'interval' ##NO_TEXT.
+    CONSTANTS multi_value_restriction        TYPE /iwbep/med_annotation_value VALUE 'multi-value' ##NO_TEXT.
+    CONSTANTS non_negative_display           TYPE /iwbep/med_annotation_value VALUE 'NonNegative' ##NO_TEXT.
+    CONSTANTS single_value_restriction       TYPE /iwbep/med_annotation_value VALUE 'single-value' ##NO_TEXT.
+    CONSTANTS true_literal                   TYPE /iwbep/med_annotation_value VALUE 'true' ##NO_TEXT.
+    CONSTANTS upper_case_display             TYPE /iwbep/med_annotation_value VALUE 'UpperCase' ##NO_TEXT.
 
-    DATA go_model        TYPE REF TO /iwbep/if_mgw_odata_model.
-    DATA go_va_model     TYPE REF TO /iwbep/if_mgw_vocan_model.
-    DATA gv_service_name TYPE string.
+    DATA odata_model                 TYPE REF TO /iwbep/if_mgw_odata_model.
+    DATA vocabulary_annotation_model TYPE REF TO /iwbep/if_mgw_vocan_model.
+    DATA service_technical_name      TYPE string.
 
     "! Convenience: fetch a property reference in one step.
     METHODS get_property
-      IMPORTING iv_entity_name    TYPE /iwbep/med_external_name
-                iv_property       TYPE /iwbep/med_external_name
-      RETURNING VALUE(ro_property) TYPE REF TO /iwbep/if_mgw_odata_property
+      IMPORTING entity_name TYPE /iwbep/med_external_name
+                property    TYPE /iwbep/med_external_name
+      RETURNING VALUE(result) TYPE REF TO /iwbep/if_mgw_odata_property
       RAISING   /iwbep/cx_mgw_med_exception.
 
     "! Convenience: fetch a property and create its sap: annotation.
     METHODS get_sap_annotation
-      IMPORTING iv_entity_name      TYPE /iwbep/med_external_name
-                iv_property         TYPE /iwbep/med_external_name
-      RETURNING VALUE(ro_annotation) TYPE REF TO /iwbep/if_mgw_odata_annotation
+      IMPORTING entity_name TYPE /iwbep/med_external_name
+                property    TYPE /iwbep/med_external_name
+      RETURNING VALUE(result) TYPE REF TO /iwbep/if_mgw_odata_annotation
       RAISING   /iwbep/cx_mgw_med_exception.
 
 ENDCLASS.
@@ -256,22 +256,22 @@ ENDCLASS.
 CLASS zcl_zsm_mpc_util IMPLEMENTATION.
 
   METHOD constructor.
-    go_model        = io_model.
-    go_va_model     = io_va_model.
-    gv_service_name = iv_service_name.
+    odata_model                 = model.
+    vocabulary_annotation_model = vocabulary_model.
+    service_technical_name      = service_name.
   ENDMETHOD.
 
 
   METHOD get_property.
-    ro_property = go_model->get_entity_type( iv_entity_name = iv_entity_name
-                            )->get_property( iv_property_name = iv_property ).
+    result = odata_model->get_entity_type( iv_entity_name = entity_name
+                          )->get_property( iv_property_name = property ).
   ENDMETHOD.
 
 
   METHOD get_sap_annotation.
-    ro_annotation = get_property( iv_entity_name = iv_entity_name
-                                  iv_property    = iv_property
-                    )->/iwbep/if_mgw_odata_annotatabl~create_annotation( gc_sap ).
+    result = get_property( entity_name = entity_name
+                           property    = property
+             )->/iwbep/if_mgw_odata_annotatabl~create_annotation( sap_namespace ).
   ENDMETHOD.
 
 
@@ -295,164 +295,164 @@ CLASS zcl_zsm_mpc_util IMPLEMENTATION.
     " the text here would write the description into the key field.
     " The DisplayOnly record adds the description column to the dialog.
 
-    DATA(lo_target)     = go_va_model->create_annotations_target( iv_annotation_target ).
-    DATA(lo_annotation) = lo_target->create_annotation( iv_term = 'com.sap.vocabularies.Common.v1.ValueList' ).
-    DATA(lo_record)     = lo_annotation->create_record( ).
+    DATA(target)                = vocabulary_annotation_model->create_annotations_target( annotation_target ).
+    DATA(value_list_annotation) = target->create_annotation( iv_term = 'com.sap.vocabularies.Common.v1.ValueList' ).
+    DATA(value_list_record)     = value_list_annotation->create_record( ).
 
     " Which entity set provides the values.
-    lo_record->create_property( 'CollectionPath' )->create_simple_value( )->set_string( iv_entity_set_name ).
+    value_list_record->create_property( 'CollectionPath' )->create_simple_value( )->set_string( entity_set_name ).
 
-    DATA(lo_collection) = lo_record->create_property( 'Parameters' )->create_collection( ).
+    DATA(parameter_collection) = value_list_record->create_property( 'Parameters' )->create_collection( ).
 
     " InOut - the KEY.
-    DATA(lo_inout) = lo_collection->create_record( 'com.sap.vocabularies.Common.v1.ValueListParameterInOut' ).
-    lo_inout->create_property( 'LocalDataProperty' )->create_simple_value( )->set_property_path( iv_key_name ).
-    lo_inout->create_property( 'ValueListProperty' )->create_simple_value( )->set_string( iv_key_name ).
+    DATA(in_out_parameter) = parameter_collection->create_record( 'com.sap.vocabularies.Common.v1.ValueListParameterInOut' ).
+    in_out_parameter->create_property( 'LocalDataProperty' )->create_simple_value( )->set_property_path( key_property ).
+    in_out_parameter->create_property( 'ValueListProperty' )->create_simple_value( )->set_string( key_property ).
 
     " DisplayOnly - the DESCRIPTION.
-    DATA(lo_display) = lo_collection->create_record( 'com.sap.vocabularies.Common.v1.ValueListParameterDisplayOnly' ).
-    lo_display->create_property( 'ValueListProperty' )->create_simple_value( )->set_string( iv_text_name ).
+    DATA(display_only_parameter) = parameter_collection->create_record( 'com.sap.vocabularies.Common.v1.ValueListParameterDisplayOnly' ).
+    display_only_parameter->create_property( 'ValueListProperty' )->create_simple_value( )->set_string( text_property ).
   ENDMETHOD.
 
 
   METHOD add_auto_expand_include.
-    go_model->get_entity_type( iv_entity_name = iv_entity_name
-             )->add_auto_expand_include( iv_include_name     = iv_include_name
-                                         iv_dummy_field      = iv_dummy_field
-                                         iv_bind_conversions = iv_bind_conversions ).
+    odata_model->get_entity_type( iv_entity_name = entity_name
+                )->add_auto_expand_include( iv_include_name     = include_name
+                                            iv_dummy_field      = dummy_field
+                                            iv_bind_conversions = bind_conversions ).
   ENDMETHOD.
 
 
   METHOD set_as_email.
-    get_sap_annotation( iv_entity_name = iv_entity_name
-                        iv_property    = iv_property
-        )->add( iv_key   = gc_semantics
-                iv_value = gc_email ).
+    get_sap_annotation( entity_name = entity_name
+                        property    = property
+        )->add( iv_key   = semantics
+                iv_value = email_semantics ).
   ENDMETHOD.
 
 
   METHOD set_as_text.
-    get_sap_annotation( iv_entity_name = iv_entity_name
-                        iv_property    = iv_property
-        )->add( iv_key   = gc_text
-                iv_value = iv_property_description ).
+    get_sap_annotation( entity_name = entity_name
+                        property    = property
+        )->add( iv_key   = text_annotation
+                iv_value = description_property ).
   ENDMETHOD.
 
 
   METHOD set_as_unit.
-    get_sap_annotation( iv_entity_name = iv_entity_name
-                        iv_property    = iv_property
-        )->add( iv_key   = gc_unit
-                iv_value = iv_property_unit ).
+    get_sap_annotation( entity_name = entity_name
+                        property    = property
+        )->add( iv_key   = unit_annotation
+                iv_value = unit_property ).
   ENDMETHOD.
 
 
   METHOD set_disable_conversion_exit.
-    get_property( iv_entity_name = iv_entity_name
-                  iv_property    = iv_property )->disable_conversion( ).
+    get_property( entity_name = entity_name
+                  property    = property )->disable_conversion( ).
   ENDMETHOD.
 
 
   METHOD set_display_date.
-    get_sap_annotation( iv_entity_name = iv_entity_name
-                        iv_property    = iv_property
-        )->add( iv_key   = gc_display_format
-                iv_value = gc_date ).
+    get_sap_annotation( entity_name = entity_name
+                        property    = property
+        )->add( iv_key   = display_format
+                iv_value = date_display ).
   ENDMETHOD.
 
 
   METHOD set_display_non_negative.
-    get_sap_annotation( iv_entity_name = iv_entity_name
-                        iv_property    = iv_property
-        )->add( iv_key   = gc_display_format
-                iv_value = gc_non_negative ).
+    get_sap_annotation( entity_name = entity_name
+                        property    = property
+        )->add( iv_key   = display_format
+                iv_value = non_negative_display ).
   ENDMETHOD.
 
 
   METHOD set_display_upper_case.
-    get_sap_annotation( iv_entity_name = iv_entity_name
-                        iv_property    = iv_property
-        )->add( iv_key   = gc_display_format
-                iv_value = gc_upper_case ).
+    get_sap_annotation( entity_name = entity_name
+                        property    = property
+        )->add( iv_key   = display_format
+                iv_value = upper_case_display ).
   ENDMETHOD.
 
 
   METHOD set_drop_down_list.
     " Property level: the value list is a fixed set.
-    get_property( iv_entity_name = iv_entity_name
-                  iv_property    = iv_property
+    get_property( entity_name = entity_name
+                  property    = property
         )->set_value_list( /iwbep/if_mgw_odata_property=>gcs_value_list_type_property-fixed_values ).
 
     " Entity-set level: the set itself holds fixed values.
-    go_model->get_entity_set( iv_entity_set_name
-             )->create_annotation( gc_sap )->add( iv_key   = gc_semantics
-                                                  iv_value = gc_fixed_values ).
+    odata_model->get_entity_set( entity_set_name
+                )->create_annotation( sap_namespace )->add( iv_key   = semantics
+                                                            iv_value = fixed_values_semantics ).
 
     " Pair the key with its description so the UI can show both.
-    set_as_text( iv_entity_name          = iv_entity_name
-                 iv_property             = iv_property
-                 iv_property_description = iv_property_description ).
+    set_as_text( entity_name          = entity_name
+                 property             = property
+                 description_property = description_property ).
   ENDMETHOD.
 
 
   METHOD set_filterable.
-    get_property( iv_entity_name = iv_entity_name
-                  iv_property    = iv_property )->set_filterable( iv_filterable ).
+    get_property( entity_name = entity_name
+                  property    = property )->set_filterable( filterable ).
   ENDMETHOD.
 
 
   METHOD set_filter_interval.
-    get_sap_annotation( iv_entity_name = iv_entity_name
-                        iv_property    = iv_property
-        )->add( iv_key   = gc_filter_restriction
-                iv_value = gc_interval ).
+    get_sap_annotation( entity_name = entity_name
+                        property    = property
+        )->add( iv_key   = filter_restriction
+                iv_value = interval_restriction ).
   ENDMETHOD.
 
 
   METHOD set_filter_multi_value.
-    get_sap_annotation( iv_entity_name = iv_entity_name
-                        iv_property    = iv_property
-        )->add( iv_key   = gc_filter_restriction
-                iv_value = gc_multi_value ).
+    get_sap_annotation( entity_name = entity_name
+                        property    = property
+        )->add( iv_key   = filter_restriction
+                iv_value = multi_value_restriction ).
   ENDMETHOD.
 
 
   METHOD set_filter_single.
-    get_sap_annotation( iv_entity_name = iv_entity_name
-                        iv_property    = iv_property
-        )->add( iv_key   = gc_filter_restriction
-                iv_value = gc_single_value ).
+    get_sap_annotation( entity_name = entity_name
+                        property    = property
+        )->add( iv_key   = filter_restriction
+                iv_value = single_value_restriction ).
   ENDMETHOD.
 
 
   METHOD set_required_filter.
-    get_sap_annotation( iv_entity_name = iv_entity_name
-                        iv_property    = iv_property
-        )->add( iv_key   = gc_required_in_filter
-                iv_value = gc_true ).
+    get_sap_annotation( entity_name = entity_name
+                        property    = property
+        )->add( iv_key   = required_in_filter
+                iv_value = true_literal ).
   ENDMETHOD.
 
 
   METHOD set_function_import_triggable.
-    go_model->get_action( iv_action_name = iv_action_name
-             )->/iwbep/if_mgw_odata_annotatabl~create_annotation( gc_sap
-             )->add( iv_key   = gc_applicable_path
-                     iv_value = iv_property ).
+    odata_model->get_action( iv_action_name = function_import
+                )->/iwbep/if_mgw_odata_annotatabl~create_annotation( sap_namespace
+                )->add( iv_key   = applicable_path
+                        iv_value = property ).
   ENDMETHOD.
 
 
   METHOD set_function_import_nullable.
-    go_model->get_action( iv_action_name = iv_action_name
-             )->get_input_parameter( iv_name = iv_parameter
-             )->set_nullable( iv_nullable = iv_nullable ).
+    odata_model->get_action( iv_action_name = function_import
+                )->get_input_parameter( iv_name = parameter_name
+                )->set_nullable( iv_nullable = nullable ).
   ENDMETHOD.
 
 
   METHOD set_label.
-    get_sap_annotation( iv_entity_name = iv_entity_name
-                        iv_property    = iv_property
-        )->add( iv_key   = gc_label
-                iv_value = iv_label ).
+    get_sap_annotation( entity_name = entity_name
+                        property    = property
+        )->add( iv_key   = label_annotation
+                iv_value = label ).
   ENDMETHOD.
 
 
@@ -460,39 +460,39 @@ CLASS zcl_zsm_mpc_util IMPLEMENTATION.
     " Translatable label from a text symbol. Deliberately no additional
     " static sap:label here - that would override this and make the text
     " element pointless.
-    get_property( iv_entity_name = iv_entity_name
-                  iv_property    = iv_property
-        )->set_label_from_text_element( iv_text_element_symbol = iv_text
-                                        io_object_ref          = io_object ).
+    get_property( entity_name = entity_name
+                  property    = property
+        )->set_label_from_text_element( iv_text_element_symbol = text_symbol
+                                        io_object_ref          = text_symbol_owner ).
   ENDMETHOD.
 
 
   METHOD set_media.
-    DATA(lo_entity) = go_model->get_entity_type( iv_entity_name = iv_entity_name ).
+    DATA(entity_type) = odata_model->get_entity_type( iv_entity_name = entity_name ).
 
     " Both calls are needed: set_is_media( ) creates the $value endpoint,
     " set_as_content_type( ) tells Gateway which property carries the MIME
     " type of the returned stream.
-    lo_entity->set_is_media( iv_is_media = abap_true ).
-    lo_entity->get_property( iv_property_name = iv_mime_property )->set_as_content_type( ).
+    entity_type->set_is_media( iv_is_media = abap_true ).
+    entity_type->get_property( iv_property_name = mime_type_property )->set_as_content_type( ).
   ENDMETHOD.
 
 
   METHOD set_name.
-    get_property( iv_entity_name = iv_entity_name
-                  iv_property    = iv_property )->set_name( iv_new_name ).
+    get_property( entity_name = entity_name
+                  property    = property )->set_name( new_name ).
   ENDMETHOD.
 
 
   METHOD set_sortable.
-    get_property( iv_entity_name = iv_entity_name
-                  iv_property    = iv_property )->set_sortable( iv_sortable ).
+    get_property( entity_name = entity_name
+                  property    = property )->set_sortable( sortable ).
   ENDMETHOD.
 
 
   METHOD set_updatable.
-    get_property( iv_entity_name = iv_entity_name
-                  iv_property    = iv_property )->set_updatable( iv_updatable ).
+    get_property( entity_name = entity_name
+                  property    = property )->set_updatable( updatable ).
   ENDMETHOD.
 
 
@@ -500,29 +500,29 @@ CLASS zcl_zsm_mpc_util IMPLEMENTATION.
     " Each annotation sits on a DIFFERENT property, but they all reference
     " the SAME node-id property as their value - that is what links the
     " hierarchy together.
-    DATA(lv_node_id) = CONV /iwbep/med_annotation_value( iv_node_id_field ).
+    DATA(node_id_value) = CONV /iwbep/med_annotation_value( node_id_property ).
 
-    get_sap_annotation( iv_entity_name = iv_entity_name
-                        iv_property    = iv_node_id_field
-        )->add( iv_key = gc_node_for iv_value = lv_node_id ).
+    get_sap_annotation( entity_name = entity_name
+                        property    = node_id_property
+        )->add( iv_key = hierarchy_node_for iv_value = node_id_value ).
 
-    get_sap_annotation( iv_entity_name = iv_entity_name
-                        iv_property    = iv_level_field
-        )->add( iv_key = gc_level_for iv_value = lv_node_id ).
+    get_sap_annotation( entity_name = entity_name
+                        property    = level_property
+        )->add( iv_key = hierarchy_level_for iv_value = node_id_value ).
 
-    get_sap_annotation( iv_entity_name = iv_entity_name
-                        iv_property    = iv_parent_relation_field
-        )->add( iv_key = gc_parent_node_for iv_value = lv_node_id ).
+    get_sap_annotation( entity_name = entity_name
+                        property    = parent_node_property
+        )->add( iv_key = hierarchy_parent_node_for iv_value = node_id_value ).
 
-    get_sap_annotation( iv_entity_name = iv_entity_name
-                        iv_property    = iv_drill_down_field
-        )->add( iv_key = gc_drill_state_for iv_value = lv_node_id ).
+    get_sap_annotation( entity_name = entity_name
+                        property    = drill_state_property
+        )->add( iv_key = hierarchy_drill_state_for iv_value = node_id_value ).
 
     " Optional - only when the model carries a descendant-count property.
-    IF iv_magnitude_field IS NOT INITIAL.
-      get_sap_annotation( iv_entity_name = iv_entity_name
-                          iv_property    = iv_magnitude_field
-          )->add( iv_key = gc_descendant_count_for iv_value = lv_node_id ).
+    IF descendant_count_property IS NOT INITIAL.
+      get_sap_annotation( entity_name = entity_name
+                          property    = descendant_count_property
+          )->add( iv_key = hierarchy_descendant_count_for iv_value = node_id_value ).
     ENDIF.
   ENDMETHOD.
 
