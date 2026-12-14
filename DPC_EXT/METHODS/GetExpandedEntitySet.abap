@@ -38,7 +38,8 @@
 *&                       zcl_zsm_dpc_expanded_set; placeholders
 *&                       zsm_s_header, zsm_tt_item, zsm_tt_object,
 *&                       zsm_e_header_key not created)
-*&   multi-level example activated, carrier zcl_zsm_dpc_expanded_multi
+*&   multi-level example activated after a fix, carrier
+*&                       zcl_zsm_dpc_expanded_multi
 *&---------------------------------------------------------------------
 
   " GET_EXPANDED_ENTITYSET: read header + children in one backend call and
@@ -193,8 +194,13 @@
         copy_data_to_ref( EXPORTING is_data = sample_headers
                           CHANGING  cr_data = er_entityset ).
 
-        " Both nesting levels are resolved here, so both are declared.
-        et_expanded_tech_clauses = VALUE #( ( `ITEMS` ) ( `DETAILS` ) ).
+        " $expand=Items/Details is resolved here, so the PATH is declared,
+        " with the technical names joined by "/". Separate entries
+        " `ITEMS` and `DETAILS` describe two first-level expands; the
+        " framework's tree does not match them, marks nothing as handled
+        " and reads the details again through the navigation (GW Rule
+        " 4.6).
+        et_expanded_tech_clauses = VALUE #( ( `ITEMS/DETAILS` ) ).
 
       WHEN OTHERS.
         super->/iwbep/if_mgw_appl_srv_runtime~get_expanded_entityset(
