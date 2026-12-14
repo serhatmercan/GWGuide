@@ -18,6 +18,9 @@
 *& authorize the business operation. Add the application's own
 *& authorization check before any persistence. No authorization object is
 *& invented in this repository.
+*&
+*& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14,
+*&              carrier zcl_zsm_dpc_create_entity
 *&---------------------------------------------------------------------
 
   METHOD header_create_entity.
