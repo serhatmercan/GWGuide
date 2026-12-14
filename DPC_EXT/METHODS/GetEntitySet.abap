@@ -11,8 +11,8 @@
 *&   - pick ONE approach per entity set
 *&   - identifiers (zcl_zsm_*, range_t_matnr, ...) are placeholders for
 *&     the artefacts your SEGW project generated
-*&   - helper objects (mo_context, lo_dp_facade) come from the generated
-*&     DPC class
+*&   - helper objects (mo_context, data_provider_facade) come from the
+*&     generated DPC class
 *&
 *& THE ORDER THAT MATTERS
 *& For a correct OData V2 collection response the conceptual order is:
@@ -75,8 +75,8 @@
                                            es_response_context      = es_response_context ).
 
     " Row-local enrichment only - does not change membership or order.
-    LOOP AT et_entityset ASSIGNING FIELD-SYMBOL(<ls_entity>).
-      <ls_entity>-display_text = |{ <ls_entity>-key } - { <ls_entity>-description }|.
+    LOOP AT et_entityset ASSIGNING FIELD-SYMBOL(<entity>).
+      <entity>-display_text = |{ <entity>-key } - { <entity>-description }|.
     ENDLOOP.
 
     " No CATCH here on purpose: a business or technical exception raised by
@@ -103,24 +103,24 @@
     "    silently mistranslates every BT (ge/le interval), CP
     "    (startswith/substringof), NE and exclusion filter.
     " ---------------------------------------------------------------
-    DATA(lo_filter) = io_tech_request_context->get_filter( ).
-    DATA lr_matnr TYPE RANGE OF matnr.
+    DATA(request_filter) = io_tech_request_context->get_filter( ).
+    DATA material_range TYPE RANGE OF matnr.
 
-    LOOP AT lo_filter->get_filter_select_options( ) ASSIGNING FIELD-SYMBOL(<ls_select_option>).
-      CASE <ls_select_option>-property.
+    LOOP AT request_filter->get_filter_select_options( ) ASSIGNING FIELD-SYMBOL(<select_option>).
+      CASE <select_option>-property.
         WHEN 'Material'.
-          lo_filter->convert_select_option( EXPORTING is_select_option = <ls_select_option>
-                                            IMPORTING et_select_option = lr_matnr ).
+          request_filter->convert_select_option( EXPORTING is_select_option = <select_option>
+                                                 IMPORTING et_select_option = material_range ).
       ENDCASE.
     ENDLOOP.
 
     " ---------------------------------------------------------------
     " 2) Read - the demonstrated filter is PUSHED DOWN to the database.
     "
-    "    lr_matnr is applied in the WHERE clause, so the Material filter
-    "    is evaluated by the database and not in ABAP.
+    "    material_range is applied in the WHERE clause, so the Material
+    "    filter is evaluated by the database and not in ABAP.
     "
-    "    An EMPTY range is a no-op in Open SQL - "matnr IN @lr_matnr"
+    "    An EMPTY range is a no-op in Open SQL - "matnr IN @material_range"
     "    matches EVERY row when no Material filter was sent. That is the
     "    most common cause of an accidental full-table read in a Gateway
     "    service. Guard against it with sap:required-in-filter in MPC_EXT,
@@ -130,7 +130,7 @@
     " ---------------------------------------------------------------
     SELECT matnr, mtart, matkl, meins
       FROM mara
-      WHERE matnr IN @lr_matnr
+      WHERE matnr IN @material_range
       INTO CORRESPONDING FIELDS OF TABLE @et_entityset
       UP TO 5000 ROWS.                     " <- SAMPLE / SAFETY CAP, see below
 
@@ -201,98 +201,98 @@
 *&---------------------------------------------------------------------
   METHOD xxxset_get_entityset.
 
-    CONSTANTS lc_rfc_name TYPE tfdir-funcname VALUE 'ZSM_FM_READ_USER_DETAILS'.
+    CONSTANTS function_module TYPE tfdir-funcname VALUE 'ZSM_FM_READ_USER_DETAILS'.
 
-    DATA lt_details  TYPE zcl_zsm_mpc_ext=>tt_user_detail.
-    DATA lt_return   TYPE bapiret2_t.
-    DATA lv_exc_msg  TYPE string.
-    DATA lv_subrc    TYPE sy-subrc.
-    DATA lr_uname    TYPE RANGE OF syuname.
+    DATA user_details  TYPE zcl_zsm_mpc_ext=>tt_user_detail.
+    DATA bapi_messages TYPE bapiret2_t.
+    DATA error_text    TYPE string.
+    DATA return_code   TYPE sy-subrc.
+    DATA user_range    TYPE RANGE OF syuname.
 
-    DATA(lo_message_container) = mo_context->get_message_container( ).
+    DATA(messages) = mo_context->get_message_container( ).
 
     " 1) $filter -> ranges. Pass the WHOLE range to the backend; reducing a
     "    multi-value filter to its first value silently drops the rest.
-    DATA(lo_filter) = io_tech_request_context->get_filter( ).
+    DATA(request_filter) = io_tech_request_context->get_filter( ).
 
-    LOOP AT lo_filter->get_filter_select_options( ) ASSIGNING FIELD-SYMBOL(<ls_select_option>).
-      CASE <ls_select_option>-property.
+    LOOP AT request_filter->get_filter_select_options( ) ASSIGNING FIELD-SYMBOL(<select_option>).
+      CASE <select_option>-property.
         WHEN 'Uname'.
-          lo_filter->convert_select_option( EXPORTING is_select_option = <ls_select_option>
-                                            IMPORTING et_select_option = lr_uname ).
+          request_filter->convert_select_option( EXPORTING is_select_option = <select_option>
+                                                 IMPORTING et_select_option = user_range ).
       ENDCASE.
     ENDLOOP.
 
     " 2) $top / $skip are available from the request context even where the
     "    method signature carries no is_paging.
-    DATA(ls_paging) = VALUE /iwbep/s_mgw_paging( top  = io_tech_request_context->get_top( )
-                                                 skip = io_tech_request_context->get_skip( ) ).
+    DATA(paging) = VALUE /iwbep/s_mgw_paging( top  = io_tech_request_context->get_top( )
+                                              skip = io_tech_request_context->get_skip( ) ).
 
     " 3) Resolve the destination configured for this service in
     "    /IWFND/MAINT_SERVICE. Initial or 'NONE' means embedded deployment
     "    (hub = backend), so call locally.
-    DATA(lo_dp_facade)   = /iwbep/if_mgw_conv_srv_runtime~get_dp_facade( ).
-    DATA(lv_destination) = /iwbep/cl_sb_gen_dpc_rt_util=>get_rfc_destination( io_dp_facade = lo_dp_facade ).
+    DATA(data_provider_facade) = /iwbep/if_mgw_conv_srv_runtime~get_dp_facade( ).
+    DATA(rfc_destination)      = /iwbep/cl_sb_gen_dpc_rt_util=>get_rfc_destination( io_dp_facade = data_provider_facade ).
 
-    IF lv_destination IS INITIAL OR lv_destination = 'NONE'.
+    IF rfc_destination IS INITIAL OR rfc_destination = 'NONE'.
       TRY.
-          CALL FUNCTION lc_rfc_name
-            EXPORTING ir_uname  = lr_uname
-            IMPORTING et_details = lt_details
-            TABLES    et_return  = lt_return.
+          CALL FUNCTION function_module
+            EXPORTING user_names    = user_range
+            IMPORTING user_details  = user_details
+            TABLES    bapi_messages = bapi_messages.
 
-          lv_subrc = sy-subrc.
-        CATCH cx_root INTO DATA(lx_root).
+          return_code = sy-subrc.
+        CATCH cx_root INTO DATA(unexpected_error).
           " The text is kept for the log in step 4, never for the
           " response (GW Rule 5.5).
-          lv_subrc   = 1001.
-          lv_exc_msg = lx_root->get_text( ).
+          return_code = 1001.
+          error_text  = unexpected_error->get_text( ).
       ENDTRY.
     ELSE.
-      CALL FUNCTION lc_rfc_name
-        DESTINATION lv_destination
-        EXPORTING  ir_uname              = lr_uname
-        IMPORTING  et_details            = lt_details
-        TABLES     et_return             = lt_return
-        EXCEPTIONS system_failure        = 1000 MESSAGE lv_exc_msg
-                   communication_failure = 1001 MESSAGE lv_exc_msg
+      CALL FUNCTION function_module
+        DESTINATION rfc_destination
+        EXPORTING  user_names            = user_range
+        IMPORTING  user_details          = user_details
+        TABLES     bapi_messages         = bapi_messages
+        EXCEPTIONS system_failure        = 1000 MESSAGE error_text
+                   communication_failure = 1001 MESSAGE error_text
                    OTHERS                = 1002.
 
-      lv_subrc = sy-subrc.
+      return_code = sy-subrc.
     ENDIF.
 
     " 4) A communication/system failure is TECHNICAL (5xx-class), not a
     "    business rejection. Do not flatten it into a business exception,
     "    and do not put raw internal exception text into the response -
     "    it can disclose program, table and structure names.
-    IF lv_subrc <> 0.
-      " <-- WRITE lv_exc_msg TO THE APPLICATION LOG HERE.
+    IF return_code <> 0.
+      " <-- WRITE error_text TO THE APPLICATION LOG HERE.
       "     GW Rule 5.5, ABAPGuide Rule 8.8; ABAPGuide
       "     18-Debugging/README.md, "Application Log (BAL)".
       " zsm_msg 009: The backend system could not be reached. Please contact support.
-      lo_message_container->add_message( iv_msg_type   = 'E'
-                                         iv_msg_id     = 'ZSM_MSG'
-                                         iv_msg_number = '009' ).
+      messages->add_message( iv_msg_type   = 'E'
+                             iv_msg_id     = 'ZSM_MSG'
+                             iv_msg_number = '009' ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_tech_exception(
-                              message_container = lo_message_container ).
+                              message_container = messages ).
     ENDIF.
 
     " 5) Business errors -> populate the container FIRST, then raise.
     "    Raising with an empty container gives the client a generic error
     "    and discards the real BAPI messages.
-    IF line_exists( lt_return[ type = 'E' ] )
-    OR line_exists( lt_return[ type = 'A' ] )
-    OR line_exists( lt_return[ type = 'X' ] ).
-      lo_message_container->add_messages_from_bapi( it_bapi_messages          = lt_return
-                                                    iv_add_to_response_header = abap_true ).
+    IF line_exists( bapi_messages[ type = 'E' ] )
+    OR line_exists( bapi_messages[ type = 'A' ] )
+    OR line_exists( bapi_messages[ type = 'X' ] ).
+      messages->add_messages_from_bapi( it_bapi_messages          = bapi_messages
+                                        iv_add_to_response_header = abap_true ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container
+                              message_container = messages
                               http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
     ENDIF.
 
-    et_entityset = CORRESPONDING #( lt_details ).
+    et_entityset = CORRESPONDING #( user_details ).
 
     " 6) Filter / count / sort / page - same order as example 2.
     /iwbep/cl_mgw_data_util=>filtering( EXPORTING it_select_options = it_filter_select_options
@@ -305,7 +305,7 @@
     /iwbep/cl_mgw_data_util=>orderby( EXPORTING it_order = it_order
                                       CHANGING  ct_data  = et_entityset ).
 
-    /iwbep/cl_mgw_data_util=>paging( EXPORTING is_paging = ls_paging
+    /iwbep/cl_mgw_data_util=>paging( EXPORTING is_paging = paging
                                      CHANGING  ct_data   = et_entityset ).
 
   ENDMETHOD.
@@ -326,33 +326,33 @@
 
     " Explicit, auditable mapping: OData property -> ABAP component.
     " Anything not listed here is not sortable, by design.
-    DATA(lt_sort_map) = VALUE ty_t_sort_map(
+    DATA(sort_map) = VALUE ty_t_sort_map(
         ( property = 'OrderNo'     field = 'ORDER_NO' )
         ( property = 'Material'    field = 'MATNR'    )
         ( property = 'CreatedOn'   field = 'ERDAT'    )
         ( property = 'CompanyCode' field = 'BUKRS'    ) ).
 
-    DATA lt_sortorder TYPE abap_sortorder_tab.
+    DATA sort_order TYPE abap_sortorder_tab.
 
     " ... read your data into et_entityset here, then filter and count ...
 
     " Build the dynamic sort table from VALIDATED components only.
-    LOOP AT it_order ASSIGNING FIELD-SYMBOL(<ls_order>).
-      DATA(lv_field) = VALUE fieldname( lt_sort_map[ property = <ls_order>-property ]-field OPTIONAL ).
+    LOOP AT it_order ASSIGNING FIELD-SYMBOL(<order_item>).
+      DATA(sort_field) = VALUE fieldname( sort_map[ property = <order_item>-property ]-field OPTIONAL ).
 
-      IF lv_field IS INITIAL.
+      IF sort_field IS INITIAL.
         " Unknown / non-sortable property: ignore it.
         " Raising a business exception instead is equally defensible -
         " what matters is that it never reaches the dynamic SORT.
         CONTINUE.
       ENDIF.
 
-      APPEND VALUE #( name       = lv_field
-                      descending = xsdbool( <ls_order>-order = 'desc' ) ) TO lt_sortorder.
+      APPEND VALUE #( name       = sort_field
+                      descending = xsdbool( <order_item>-order = 'desc' ) ) TO sort_order.
     ENDLOOP.
 
-    IF lt_sortorder IS NOT INITIAL.
-      SORT et_entityset BY (lt_sortorder).
+    IF sort_order IS NOT INITIAL.
+      SORT et_entityset BY (sort_order).
     ENDIF.
 
     " ... then page ...
@@ -375,62 +375,62 @@
 *&---------------------------------------------------------------------
   METHOD personnelvhset_get_entityset.
 
-    CONSTANTS lc_shlp_name TYPE shlpname VALUE 'PM02'.
+    CONSTANTS search_help_name TYPE shlpname VALUE 'PM02'.
     " Always cap a value help. An uncapped F4 over HR master data can
     " return the entire dataset over HTTP.
-    CONSTANTS lc_max_hits  TYPE i        VALUE 200.
+    CONSTANTS max_hits         TYPE i        VALUE 200.
 
-    DATA lt_selopt      TYPE ddshselops.
-    DATA lt_result_list TYPE /iwbep/if_sb_gendpc_shlp_data=>tt_result_list.
-    DATA ls_message     TYPE bapiret2.
-    DATA lr_pernr       TYPE RANGE OF pernr_d.
+    DATA selection_options      TYPE ddshselops.
+    DATA search_help_results    TYPE /iwbep/if_sb_gendpc_shlp_data=>tt_result_list.
+    DATA search_help_message    TYPE bapiret2.
+    DATA personnel_number_range TYPE RANGE OF pernr_d.
 
     " 1) $filter -> search-help selection options.
     "    One CASE per property; no nested loop over select_options - that
     "    would run the conversion and the APPEND once per range line and
     "    duplicate every entry.
-    DATA(lo_filter) = io_tech_request_context->get_filter( ).
+    DATA(request_filter) = io_tech_request_context->get_filter( ).
 
-    LOOP AT lo_filter->get_filter_select_options( ) ASSIGNING FIELD-SYMBOL(<ls_select_option>).
-      CASE <ls_select_option>-property.
+    LOOP AT request_filter->get_filter_select_options( ) ASSIGNING FIELD-SYMBOL(<select_option>).
+      CASE <select_option>-property.
         WHEN 'Pernr'.
-          lo_filter->convert_select_option( EXPORTING is_select_option = <ls_select_option>
-                                            IMPORTING et_select_option = lr_pernr ).
+          request_filter->convert_select_option( EXPORTING is_select_option = <select_option>
+                                                 IMPORTING et_select_option = personnel_number_range ).
 
-          LOOP AT lr_pernr ASSIGNING FIELD-SYMBOL(<ls_pernr>).
-            APPEND VALUE #( sign      = <ls_pernr>-sign
-                            option    = <ls_pernr>-option
-                            low       = <ls_pernr>-low
-                            high      = <ls_pernr>-high
-                            shlpname  = lc_shlp_name
-                            shlpfield = 'PERNR' ) TO lt_selopt.
+          LOOP AT personnel_number_range ASSIGNING FIELD-SYMBOL(<range_line>).
+            APPEND VALUE #( sign      = <range_line>-sign
+                            option    = <range_line>-option
+                            low       = <range_line>-low
+                            high      = <range_line>-high
+                            shlpname  = search_help_name
+                            shlpfield = 'PERNR' ) TO selection_options.
           ENDLOOP.
       ENDCASE.
     ENDLOOP.
 
     " 2) Honour $top where the caller supplied one, never exceeding the cap.
-    DATA(lv_max_hits) = COND i( WHEN io_tech_request_context->get_top( ) BETWEEN 1 AND lc_max_hits
-                                THEN io_tech_request_context->get_top( )
-                                ELSE lc_max_hits ).
+    DATA(hit_limit) = COND i( WHEN io_tech_request_context->get_top( ) BETWEEN 1 AND max_hits
+                              THEN io_tech_request_context->get_top( )
+                              ELSE max_hits ).
 
     " 3) Run the search help.
     me->/iwbep/if_sb_gendpc_shlp_data~get_search_help_values(
-      EXPORTING it_selopt      = lt_selopt
-                iv_maxrows     = lv_max_hits
+      EXPORTING it_selopt      = selection_options
+                iv_maxrows     = hit_limit
                 iv_sort        = abap_true
-                iv_shlp_name   = lc_shlp_name
-      IMPORTING es_message     = ls_message
-                et_return_list = lt_result_list ).
+                iv_shlp_name   = search_help_name
+      IMPORTING es_message     = search_help_message
+                et_return_list = search_help_results ).
 
     " 4) A failed search help must not look like an empty result.
-    IF ls_message-type CA 'EAX'.
-      DATA(lo_message_container) = mo_context->get_message_container( ).
-      lo_message_container->add_messages_from_bapi(
-          it_bapi_messages          = VALUE bapiret2_t( ( ls_message ) )
+    IF search_help_message-type CA 'EAX'.
+      DATA(messages) = mo_context->get_message_container( ).
+      messages->add_messages_from_bapi(
+          it_bapi_messages          = VALUE bapiret2_t( ( search_help_message ) )
           iv_add_to_response_header = abap_true ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                              message_container = lo_message_container
+                              message_container = messages
                               http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
     ENDIF.
 
@@ -445,10 +445,10 @@
     "    The loop below maps a single-field result (PERNR only), which is
     "    correct without grouping. Extend it only after verifying the
     "    record-position component.
-    LOOP AT lt_result_list ASSIGNING FIELD-SYMBOL(<ls_result>).
-      CASE <ls_result>-field_name.
+    LOOP AT search_help_results ASSIGNING FIELD-SYMBOL(<result_row>).
+      CASE <result_row>-field_name.
         WHEN 'PERNR'.
-          APPEND VALUE #( pernr = <ls_result>-field_value ) TO et_entityset.
+          APPEND VALUE #( pernr = <result_row>-field_value ) TO et_entityset.
       ENDCASE.
     ENDLOOP.
 
@@ -472,31 +472,31 @@
 *&---------------------------------------------------------------------
   METHOD xxxset_get_entityset.
 
-    DATA lt_data TYPE STANDARD TABLE OF zcl_zsm_mpc=>ts_xxx WITH DEFAULT KEY.
+    DATA all_entities TYPE STANDARD TABLE OF zcl_zsm_mpc=>ts_xxx WITH DEFAULT KEY.
 
-    " ... read, filter, count and sort lt_data first ...
+    " ... read, filter, count and sort all_entities first ...
 
-    DATA(lv_top)  = io_tech_request_context->get_top( ).
-    DATA(lv_skip) = io_tech_request_context->get_skip( ).
+    DATA(page_size)    = io_tech_request_context->get_top( ).
+    DATA(rows_to_skip) = io_tech_request_context->get_skip( ).
 
     " First row to return (1-based).
-    DATA(lv_from) = lv_skip + 1.
+    DATA(first_row) = rows_to_skip + 1.
 
     " Last row to return. No $top means "to the end", not "nothing".
-    DATA(lv_to) = COND i( WHEN lv_top > 0 THEN lv_skip + lv_top
-                                          ELSE lines( lt_data ) ).
+    DATA(last_row) = COND i( WHEN page_size > 0 THEN rows_to_skip + page_size
+                                                ELSE lines( all_entities ) ).
 
-    IF lv_from > lines( lt_data ).
+    IF first_row > lines( all_entities ).
       " $skip beyond the end -> empty page, which is correct here.
       RETURN.
     ENDIF.
 
-    IF lv_to > lines( lt_data ).
-      lv_to = lines( lt_data ).
+    IF last_row > lines( all_entities ).
+      last_row = lines( all_entities ).
     ENDIF.
 
-    LOOP AT lt_data ASSIGNING FIELD-SYMBOL(<ls_data>) FROM lv_from TO lv_to.
-      APPEND CORRESPONDING #( <ls_data> ) TO et_entityset.
+    LOOP AT all_entities ASSIGNING FIELD-SYMBOL(<source_entity>) FROM first_row TO last_row.
+      APPEND CORRESPONDING #( <source_entity> ) TO et_entityset.
     ENDLOOP.
 
   ENDMETHOD.
