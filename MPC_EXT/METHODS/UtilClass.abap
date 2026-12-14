@@ -23,6 +23,9 @@
 *& All working variables are method-local on purpose: shared instance
 *& attributes used as scratch space make each method depend on what ran
 *& before it, and can silently annotate the wrong entity.
+*&
+*& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14,
+*&              carrier zcl_zsm_mpc_util
 *&---------------------------------------------------------------------
 
 CLASS zcl_zsm_mpc_util DEFINITION
@@ -47,10 +50,12 @@ CLASS zcl_zsm_mpc_util DEFINITION
                 key_property      TYPE string
                 text_property     TYPE string.
 
+    " include_name and dummy_field carry the framework's own types:
+    " add_auto_expand_include( ) takes a string and a fieldname.
     METHODS add_auto_expand_include
       IMPORTING entity_name      TYPE /iwbep/med_external_name
-                include_name     TYPE /iwbep/med_external_name
-                dummy_field      TYPE /iwbep/med_external_name
+                include_name     TYPE string
+                dummy_field      TYPE fieldname
                 bind_conversions TYPE abap_bool DEFAULT abap_true
       RAISING   /iwbep/cx_mgw_med_exception.
 
