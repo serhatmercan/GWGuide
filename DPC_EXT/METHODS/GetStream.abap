@@ -20,6 +20,10 @@
 *& called function module does it - and write down which. This repository
 *& deliberately does not invent an authorization object, because the
 *& correct one is application-specific.
+*&
+*& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14,
+*&              syntax-checked only (carrier zcl_zsm_dpc_get_stream;
+*&              placeholder zsm_s_document_content not created)
 *&---------------------------------------------------------------------
 
   METHOD /iwbep/if_mgw_appl_srv_runtime~get_stream.
@@ -118,7 +122,9 @@
     " ---------------------------------------------------------------
     IF content_type = 'application/pdf'.
       TRY.
-          DATA(pdf_object) = NEW cl_fp_pdf_object( connection = 'ADS' ).
+          " cl_fp_pdf_object cannot be instantiated with NEW; the PDF
+          " object comes from the factory and is typed if_fp_pdf_object.
+          DATA(pdf_object) = cl_fp=>get_reference( )->create_pdf_object( connection = 'ADS' ).
 
           pdf_object->set_document( pdfdata = content ).
           pdf_object->set_metadata( metadata = VALUE sfpmetadata( title = CONV #( requested_document_id ) ) ).
