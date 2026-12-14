@@ -3,16 +3,18 @@
 *&---------------------------------------------------------------------
 *& REFERENCE COOKBOOK - READ BEFORE COPYING
 *&
-*& Statement fragments for use inside a DPC_EXT method.
+*& STATEMENT FRAGMENTS for use inside a DPC_EXT method.
 *&
 *& THE RULE
 *&   Authenticated identity  ->  SY-UNAME
 *&   Request headers         ->  DIAGNOSTIC METADATA ONLY
 *&
 *& SY-UNAME is the authenticated ABAP session user. Gateway has already
-*& authenticated the caller (SSO / SAML / OAuth / basic) and, in a hub
-*& deployment, propagated that identity to the backend - so SY-UNAME is
-*& the user the request actually runs as.
+*& authenticated the caller (SSO / SAML / OAuth / basic). In the hub
+*& system SY-UNAME is that user. In a hub deployment the backend sees
+*& the same user only through a trusted RFC destination; behind a
+*& technical-user destination it sees the technical user (see
+*& DESTINATION/README.md, GW Rule 10.2).
 *&
 *& HTTP request headers are supplied by the CLIENT. Unless a trusted
 *& intermediary strips and re-sets a header, its value is
@@ -24,8 +26,8 @@
 *& identity or authorization.
 *&
 *& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14,
-*&              activated, carrier zcl_zsm_dpc_user_info (live
-*&              sections 1, 2 and 4 in a xxxset_get_entity redefinition)
+*&              activated, carrier zcl_zsm_dpc_7b_c (live sections
+*&              1, 2 and 4 in a xxxset_get_entity redefinition)
 *&---------------------------------------------------------------------
 
 
@@ -57,7 +59,7 @@ TRY.
     DATA(request_details) = request->get_request_details( ).
 
     " Session / correlation identifier - useful for tracing one request
-    " across the hub, the backend and the application log.
+    " across the hub and the backend.
     DATA(session_id) = VALUE string(
         request_details-technical_request-request_header[ name = 'jsessionid' ]-value OPTIONAL ).
 
@@ -83,8 +85,9 @@ ENDTRY.
 
 
 " ---------------------------------------------------------------------
-" 3) WRONG - do not do this
+" 3) Counter-example
 " ---------------------------------------------------------------------
+" WRONG - DO NOT COPY.
 " Deciding what the request may do based on a client-supplied header:
 *    DATA(claimed_user_name) = VALUE xubname(
 *        request_details-technical_request-request_header[ name = 'request_user' ]-value OPTIONAL ).
