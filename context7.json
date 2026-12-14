@@ -1,0 +1,39 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "GWGuide",
+  "description": "A practical classic SAP Gateway reference: SEGW projects, MPC_EXT and DPC_EXT method bodies and OData V2, with a numbered rule set for Gateway services and a compact rule file for AI assistants.",
+  "folders": [
+    "BATCH",
+    "DATA_MODEL",
+    "DESTINATION",
+    "docs",
+    "DPC_EXT",
+    "MPC_EXT",
+    "ODATA",
+    "SYSTEM"
+  ],
+  "excludeFolders": [
+    ".claude",
+    ".ai-log"
+  ],
+  "excludeFiles": [
+    "CLAUDE.md"
+  ],
+  "rules": [
+    "Build a new service in SEGW only for a recorded reason; by default a new service is a service definition and binding (CDSGuide Rule 1.5), and the landscape decides. (GW Rule 1.2)",
+    "Name ABAP objects by ABAPGuide Rule 2.6 and keep the generated zcl_<project>_mpc(_ext) and zcl_<project>_dpc(_ext) class names; your code lives only in the _ext classes. (GW Rules 2.1, 2.3)",
+    "Name entity types in singular PascalCase, entity sets <Type>Set, value-help sets <Name>VHSet and navigation properties <Source>To<Target>Nav. (GW Rules 2.4, 2.5, 2.6)",
+    "Treat set_creatable( ), set_updatable( ) and set_deletable( ) as metadata only; they do not stop a direct HTTP request, so check business authorization in the DPC. (GW Rule 3.3)",
+    "Read keys with io_tech_request_context->get_converted_keys( ), which converts them to the internal format, and treat every key as untrusted: check that the object exists and that the caller may see it. (GW Rule 4.4)",
+    "Raise /IWBEP/CX_MGW_BUSI_EXCEPTION for a rejected request and /IWBEP/CX_MGW_TECH_EXCEPTION for a failed system, and always pass http_status_code to the business exception, which has no default. (GW Rule 5.1)",
+    "Fill the message container before raising, and check a BAPI RETURN table for E, A and X before treating the call as successful. (GW Rules 5.2, 5.4)",
+    "Never pass a system exception such as CX_SY_OPEN_SQL_DB as previous to a Gateway exception, because the framework sends the text of every exception in the chain to the client; log it and raise a technical exception with a safe message. (GW Rule 5.5)",
+    "Issue no COMMIT WORK, ROLLBACK WORK or local BAPI_TRANSACTION_COMMIT in CREATE_ENTITY, UPDATE_ENTITY, DELETE_ENTITY, CREATE_DEEP_ENTITY, CREATE_STREAM or EXECUTE_ACTION; in a changeset the framework abandons the changeset. (GW Rule 6.1)",
+    "Do not commit in a standalone request either: the framework commits a successful request itself, so run every check before the first change and raise as soon as one fails. (GW Rule 6.3)",
+    "Check business authorization in every read, change, stream and value-help method, in the DPC or in the class it calls, after reading the key and before data leaves or changes. (GW Rule 7.1)",
+    "Take the caller's identity from sy-uname; never from an HTTP header, a URI key or a payload field. (GW Rule 7.2)",
+    "Pass $filter values as ranges from get_filter( )->get_filter_select_options( ) into IN conditions, never paste a filter or search string into dynamic SQL, and map $orderby properties to a fixed list of fields. (GW Rule 7.3)",
+    "Model a function import that changes data with POST, and never switch off the CSRF check: a GET passes without a token. (GW Rules 3.4, 7.4)",
+    "Test the business logic with ABAP Unit in the classes behind the DPC, and test the thin DPC end to end in the SAP Gateway Client with test data the test brings. (GW Rules 12.1, 12.2)"
+  ]
+}
