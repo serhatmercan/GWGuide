@@ -7,8 +7,9 @@
 *& meant to be pasted together into one DPC_EXT class.
 *&   Example 1  header with items (one level)
 *&   Example 2  header, items and details (two levels)
-*& Types (zcl_zsm_mpc_ext=>ts_deep, ts_multi_deep, zsm_s_header,
-*& zsm_tt_item, zsm_tt_detail) and the FMs ZSM_FM_CREATE_DEEP_HEADER and
+*& Types (zcl_zsm_mpc_ext=>ts_header_deep, ts_header_deep_multi,
+*& zsm_s_header, zsm_tt_item, zsm_tt_detail) and the FMs
+*& ZSM_FM_CREATE_DEEP_HEADER and
 *& ZSM_FM_CREATE_MULTI_HEADER are placeholders for the artefacts your
 *& own SEGW project generates.
 *&
@@ -31,9 +32,9 @@
 *& Handling (SAP LUW)".
 *&
 *& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14
-*&   Example 1  syntax-checked only (carrier zcl_zsm_dpc_create_deep;
+*&   Example 1  syntax-checked only (carrier zcl_zsm_dpc_7b_e;
 *&              placeholders zsm_s_header, zsm_tt_item not created)
-*&   Example 2  syntax-checked only (carrier zcl_zsm_dpc_create_multi;
+*&   Example 2  syntax-checked only (carrier zcl_zsm_dpc_7b_f;
 *&              placeholders zsm_s_header, zsm_tt_item, zsm_tt_detail
 *&              not created)
 *&---------------------------------------------------------------------
@@ -48,7 +49,7 @@
     CASE iv_entity_name.
       WHEN 'Header'.
 
-        DATA deep_entity TYPE zcl_zsm_mpc_ext=>ts_deep.
+        DATA deep_entity TYPE zcl_zsm_mpc_ext=>ts_header_deep.
 
         DATA(messages) = mo_context->get_message_container( ).
 
@@ -75,14 +76,16 @@
 
         " ---------------------------------------------------------------
         " 2) Split the deep structure into the flat structures the
-        "    business API expects. The nested component names (items)
-        "    mirror the navigation properties - see MPC_EXT/TYPES/Types.abap.
+        "    business API expects. The nested component name
+        "    (headertoitemnav) mirrors the navigation property - see
+        "    MPC_EXT/TYPES/Types.abap.
         " ---------------------------------------------------------------
         DATA(flat_header) = CORRESPONDING zsm_s_header( deep_entity ).
-        DATA(flat_items)  = CORRESPONDING zsm_tt_item( deep_entity-items ).
+        DATA(flat_items)  = CORRESPONDING zsm_tt_item( deep_entity-headertoitemnav ).
 
         " ---------------------------------------------------------------
-        " 3) Call the business API.
+        " 3) <-- BUSINESS AUTHORIZATION CHECK BELONGS HERE.
+        "    Then call the business API.
         " ---------------------------------------------------------------
         CALL FUNCTION 'ZSM_FM_CREATE_DEEP_HEADER'
           EXPORTING header         = flat_header
@@ -128,7 +131,7 @@
         "    client learns the server-assigned key.
         " ---------------------------------------------------------------
         deep_entity = CORRESPONDING #( BASE ( deep_entity ) flat_header ).
-        deep_entity-items = CORRESPONDING #( flat_items ).
+        deep_entity-headertoitemnav = CORRESPONDING #( flat_items ).
 
         copy_data_to_ref( EXPORTING is_data = deep_entity
                           CHANGING  cr_data = er_deep_entity ).
@@ -156,17 +159,18 @@
 *&---------------------------------------------------------------------
 *& Example 2 - header, items and details (two levels)
 *&---------------------------------------------------------------------
-  " One POST on HeaderSet whose payload nests Items and, inside each
-  " item, its Details. The JSON names are the navigation properties,
-  " and so are the ABAP component names of ts_multi_deep (GW Rule 3.5):
+  " One POST on HeaderSet whose payload nests the items and, inside each
+  " item, its details. The JSON names are the navigation properties, and
+  " so are the ABAP component names of ts_header_deep_multi (GW Rules
+  " 2.6, 3.5):
   "
   "   { "Id": "01", "Value": "...",
-  "     "Items": [ { "Key": "001", "Text": "...",
-  "                  "Details": [ { "Type": "ABC", "Message": "..." } ]
-  "                } ] }
+  "     "HeaderToItemNav": [ { "Key": "001", "Text": "...",
+  "       "ItemToDetailNav": [ { "Type": "ABC", "Message": "..." } ]
+  "     } ] }
   "
-  "   ts_multi_deep-items         <->  navigation property Items
-  "   ts_multi_item_deep-details  <->  navigation property Details
+  "   ts_header_deep_multi-headertoitemnav <-> HeaderToItemNav
+  "   ts_item_deep-itemtodetailnav         <-> ItemToDetailNav
   " See MPC_EXT/TYPES/Types.abap, "Two-level deep entity".
   METHOD /iwbep/if_mgw_appl_srv_runtime~create_deep_entity.
 
@@ -175,7 +179,7 @@
     CASE iv_entity_name.
       WHEN 'Header'.
 
-        DATA deep_entity  TYPE zcl_zsm_mpc_ext=>ts_multi_deep.
+        DATA deep_entity  TYPE zcl_zsm_mpc_ext=>ts_header_deep_multi.
         DATA flat_items   TYPE zsm_tt_item.
         DATA flat_details TYPE zsm_tt_detail.
         DATA has_error    TYPE abap_bool.
@@ -186,7 +190,8 @@
         " 1) Read the whole tree in one call. read_entry_data( ) fills
         "    every level whose component name matches a navigation
         "    property; a level with another name stays empty, without
-        "    an error (GW Rule 3.5).
+        "    an error (GW Rule 3.5) [verify: name-based matching on your
+        "    release].
         " ---------------------------------------------------------------
         TRY.
             io_data_provider->read_entry_data( IMPORTING es_data = deep_entity ).
@@ -210,16 +215,16 @@
         "    These are checks of the request's shape only. The business
         "    API runs the business checks - also before its first write.
         " ---------------------------------------------------------------
-        IF deep_entity-items IS INITIAL.
+        IF deep_entity-headertoitemnav IS INITIAL.
           " zsm_msg 015: The request contains no &1
           messages->add_message( iv_msg_type   = 'E'
                                  iv_msg_id     = 'ZSM_MSG'
                                  iv_msg_number = '015'
-                                 iv_msg_v1     = 'Items' ).
+                                 iv_msg_v1     = 'HeaderToItemNav' ).
           has_error = abap_true.
         ENDIF.
 
-        LOOP AT deep_entity-items INTO DATA(item).
+        LOOP AT deep_entity-headertoitemnav INTO DATA(item).
           DATA(item_row) = sy-tabix.
 
           IF item-text IS INITIAL.
@@ -228,18 +233,18 @@
                                    iv_msg_id     = 'ZSM_MSG'
                                    iv_msg_number = '016'
                                    iv_msg_v1     = 'Text'
-                                   iv_msg_v2     = 'Items'
+                                   iv_msg_v2     = 'HeaderToItemNav'
                                    iv_msg_v3     = CONV #( |{ item_row }| ) ).
             has_error = abap_true.
           ENDIF.
 
-          LOOP AT item-details INTO DATA(detail) WHERE type IS INITIAL.
+          LOOP AT item-itemtodetailnav INTO DATA(detail) WHERE type IS INITIAL.
             " zsm_msg 016: Field &1 is missing in &2, row &3
             messages->add_message( iv_msg_type   = 'E'
                                    iv_msg_id     = 'ZSM_MSG'
                                    iv_msg_number = '016'
                                    iv_msg_v1     = 'Type'
-                                   iv_msg_v2     = 'Items/Details'
+                                   iv_msg_v2     = 'HeaderToItemNav/ItemToDetailNav'
                                    iv_msg_v3     = CONV #( |{ item_row }/{ sy-tabix }| ) ).
             has_error = abap_true.
           ENDLOOP.
@@ -258,10 +263,10 @@
         " ---------------------------------------------------------------
         DATA(flat_header) = CORRESPONDING zsm_s_header( deep_entity ).
 
-        LOOP AT deep_entity-items INTO item.
+        LOOP AT deep_entity-headertoitemnav INTO item.
           APPEND CORRESPONDING #( item ) TO flat_items.
 
-          LOOP AT item-details INTO detail.
+          LOOP AT item-itemtodetailnav INTO detail.
             APPEND VALUE #( BASE CORRESPONDING #( detail )
                             id  = item-id
                             key = item-key ) TO flat_details.
@@ -269,7 +274,8 @@
         ENDLOOP.
 
         " ---------------------------------------------------------------
-        " 4) ONE call with all three levels. The business API can then
+        " 4) <-- BUSINESS AUTHORIZATION CHECK BELONGS HERE.
+        "    Then ONE call with all three levels. The business API can then
         "    check every level before it writes the first row (GW Rule
         "    6.3). Three calls - header, then items, then details -
         "    would write the header before the details were checked.
@@ -313,14 +319,14 @@
         "    outwards: each item collects the details that carry its key.
         " ---------------------------------------------------------------
         deep_entity = CORRESPONDING #( BASE ( deep_entity ) flat_header ).
-        CLEAR deep_entity-items.
+        CLEAR deep_entity-headertoitemnav.
 
         LOOP AT flat_items INTO DATA(flat_item).
-          DATA(created_item) = CORRESPONDING zcl_zsm_mpc_ext=>ts_multi_item_deep( flat_item ).
-          created_item-details = VALUE #( FOR flat_detail IN flat_details
-                                          WHERE ( id = flat_item-id AND key = flat_item-key )
-                                          ( CORRESPONDING #( flat_detail ) ) ).
-          APPEND created_item TO deep_entity-items.
+          DATA(created_item) = CORRESPONDING zcl_zsm_mpc_ext=>ts_item_deep( flat_item ).
+          created_item-itemtodetailnav = VALUE #( FOR flat_detail IN flat_details
+                                                  WHERE ( id = flat_item-id AND key = flat_item-key )
+                                                  ( CORRESPONDING #( flat_detail ) ) ).
+          APPEND created_item TO deep_entity-headertoitemnav.
         ENDLOOP.
 
         copy_data_to_ref( EXPORTING is_data = deep_entity
