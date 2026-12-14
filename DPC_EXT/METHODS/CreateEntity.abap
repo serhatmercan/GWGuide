@@ -22,10 +22,10 @@
 
   METHOD header_create_entity.
 
-    DATA ls_data   LIKE er_entity.
-    DATA lt_return TYPE bapiret2_t.
+    DATA entity        LIKE er_entity.
+    DATA bapi_messages TYPE bapiret2_t.
 
-    DATA(lo_message_container) = mo_context->get_message_container( ).
+    DATA(messages) = mo_context->get_message_container( ).
 
     " ---------------------------------------------------------------
     " 1) Read the request payload.
@@ -34,7 +34,7 @@
     "    do not fall through and report success.
     " ---------------------------------------------------------------
     TRY.
-        io_data_provider->read_entry_data( IMPORTING es_data = ls_data ).
+        io_data_provider->read_entry_data( IMPORTING es_data = entity ).
       CATCH /iwbep/cx_mgw_tech_exception.
         " add_message( ) takes the message CLASS in iv_msg_id and the
         " number in iv_msg_number (GW Rule 5.3). Free text in iv_msg_id is
@@ -42,12 +42,12 @@
         " The framework's exception is not passed as previous: its text
         " would reach the error details of the response (GW Rule 5.5).
         " zsm_msg 003: Request payload could not be read
-        lo_message_container->add_message( iv_msg_type   = 'E'
-                                           iv_msg_id     = 'ZSM_MSG'
-                                           iv_msg_number = '003' ).
+        messages->add_message( iv_msg_type   = 'E'
+                               iv_msg_id     = 'ZSM_MSG'
+                               iv_msg_number = '003' ).
 
         RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                                message_container = lo_message_container
+                                message_container = messages
                                 http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
     ENDTRY.
 
@@ -67,17 +67,17 @@
     "    payload (as done here, because nothing was persisted) does not
     "    give the client a usable key.
     " ---------------------------------------------------------------
-    er_entity = ls_data.
+    er_entity = entity.
 
     " ---------------------------------------------------------------
     " 4) Propagate business messages, if the create produced any.
-    "    Only add lt_return when it actually holds messages - appending an
-    "    empty BAPIRET2 line emits a blank sap-message header entry that
-    "    Fiori clients will try to display.
+    "    Only add bapi_messages when it actually holds messages -
+    "    appending an empty BAPIRET2 line emits a blank sap-message header
+    "    entry that Fiori clients will try to display.
     " ---------------------------------------------------------------
-    IF lt_return IS NOT INITIAL.
-      lo_message_container->add_messages_from_bapi( it_bapi_messages          = lt_return
-                                                    iv_add_to_response_header = abap_true ).
+    IF bapi_messages IS NOT INITIAL.
+      messages->add_messages_from_bapi( it_bapi_messages          = bapi_messages
+                                        iv_add_to_response_header = abap_true ).
     ENDIF.
 
   ENDMETHOD.
