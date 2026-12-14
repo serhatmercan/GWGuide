@@ -6,9 +6,9 @@
 *& This file contains INDEPENDENT reference method bodies.
 *& They are NOT meant to be pasted together into one DPC_EXT class:
 *&   - each METHOD block is a separate, self-contained example
-*&   - identifiers such as zcl_zsm_mpc_ext, zsm_*, ZSM_GET_DATA are
-*&     placeholders - replace them with the types your SEGW project
-*&     generated
+*&   - identifiers such as zcl_zsm_mpc_ext, zsm_* and
+*&     ZSM_FM_READ_DEEP_HEADERS are placeholders - replace them with the
+*&     types your SEGW project generated
 *&   - helper objects (mo_context, lo_dp_facade, ...) come from the
 *&     generated DPC class
 *&
@@ -69,7 +69,7 @@
         "    Pass the whole range - do not silently reduce a multi-value
         "    filter to its first entry.
         " ---------------------------------------------------------------
-        CALL FUNCTION 'ZSM_GET_DATA'
+        CALL FUNCTION 'ZSM_FM_READ_DEEP_HEADERS'
           EXPORTING ir_key     = lr_key
           IMPORTING ev_error   = lv_error
                     es_header  = ls_header

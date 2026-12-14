@@ -3,8 +3,8 @@
 *&---------------------------------------------------------------------
 *& REFERENCE COOKBOOK - READ BEFORE COPYING
 *&
-*& Independent reference method body. Types and FM ZSM_CREATE_DMS are
-*& placeholders for your own artefacts.
+*& Independent reference method body. Types and FM
+*& ZSM_FM_CREATE_DOCUMENT are placeholders for your own artefacts.
 *&
 *& Triggered by:  POST .../HeaderSet('0000000001')/HeaderToDocumentNav
 *&                with a binary body, Content-Type: <mime>,
@@ -167,7 +167,7 @@
                     file_content = lv_content
                     mime_type    = lv_mime_type ) TO lt_data.
 
-    CALL FUNCTION 'ZSM_CREATE_DMS'
+    CALL FUNCTION 'ZSM_FM_CREATE_DOCUMENT'
       EXPORTING it_import = lt_data
       IMPORTING es_data   = ls_data          " created document, incl. its id
       TABLES    et_return = lt_return.

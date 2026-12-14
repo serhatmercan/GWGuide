@@ -5,7 +5,8 @@
 *&
 *& Independent reference method body. Not intended to be pasted together
 *& with the other files into one DPC_EXT class. Types such as
-*& zcl_zsm_mpc_ext=>ts_deep and FM ZSM_GET_DATA are placeholders.
+*& zcl_zsm_mpc_ext=>ts_deep and FM ZSM_FM_READ_DEEP_HEADER are
+*& placeholders.
 *&
 *& Routing reminder:
 *&   GET .../DeepSet('1')?$expand=Items -> GET_EXPANDED_ENTITY    (ER_ENTITY)
@@ -67,7 +68,7 @@
         " ---------------------------------------------------------------
         " 2) Read header + children in one backend call.
         " ---------------------------------------------------------------
-        CALL FUNCTION 'ZSM_GET_DATA'
+        CALL FUNCTION 'ZSM_FM_READ_DEEP_HEADER'
           EXPORTING iv_key     = ls_keys-key
           IMPORTING ev_error   = lv_error
                     es_header  = ls_header

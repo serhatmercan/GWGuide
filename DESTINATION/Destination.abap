@@ -82,7 +82,7 @@ SELECT SINGLE mgdeam~system_alias, dfsyal~rfc_dest
 DATA lv_exc_msg TYPE string.
 DATA lv_subrc   TYPE sy-subrc.
 
-CONSTANTS lc_rfc_name TYPE tfdir-funcname VALUE 'ZSM_F_RFC'.
+CONSTANTS lc_rfc_name TYPE tfdir-funcname VALUE 'ZSM_FM_READ_HEADERS'.
 
 DATA(lo_dp_facade)   = /iwbep/if_mgw_conv_srv_runtime~get_dp_facade( ).
 DATA(lv_destination) = /iwbep/cl_sb_gen_dpc_rt_util=>get_rfc_destination( io_dp_facade = lo_dp_facade ).

@@ -100,7 +100,7 @@
     " ---------------------------------------------------------------
     " 4) Call the business API.
     " ---------------------------------------------------------------
-    CALL FUNCTION 'ZSM_F_DATA'
+    CALL FUNCTION 'ZSM_FM_READ_RESULT'
       EXPORTING iv_key    = ls_parameters-key
       IMPORTING es_result = ls_result
       TABLES    et_return = lt_return.

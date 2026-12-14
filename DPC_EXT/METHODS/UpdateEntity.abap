@@ -82,7 +82,7 @@
   " on its destination (GW Rule 6.4).
   METHOD xxx_update_entity.
 
-    CONSTANTS lc_rfc_name TYPE tfdir-funcname VALUE 'ZSM_FM_001'.
+    CONSTANTS lc_rfc_name TYPE tfdir-funcname VALUE 'ZSM_FM_UPDATE_HEADER'.
 
     DATA ls_data     TYPE zcl_zsm_mpc=>ts_main.
     DATA ls_keys     TYPE zcl_zsm_mpc=>ts_keys.

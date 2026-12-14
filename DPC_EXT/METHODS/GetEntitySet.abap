@@ -201,7 +201,7 @@
 *&---------------------------------------------------------------------
   METHOD xxxset_get_entityset.
 
-    CONSTANTS lc_rfc_name TYPE tfdir-funcname VALUE 'ZSM_F_TEST'.
+    CONSTANTS lc_rfc_name TYPE tfdir-funcname VALUE 'ZSM_FM_READ_USER_DETAILS'.
 
     DATA lt_details  TYPE zcl_zsm_mpc_ext=>tt_user_detail.
     DATA lt_return   TYPE bapiret2_t.

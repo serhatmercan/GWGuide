@@ -4,8 +4,8 @@
 *& REFERENCE COOKBOOK - READ BEFORE COPYING
 *&
 *& Independent reference method body. Types (zcl_zsm_mpc_ext=>ts_deep,
-*& zsm_s_header, zsm_tt_item) and FM ZSM_F_DATA are placeholders for the
-*& artefacts your own SEGW project generates.
+*& zsm_s_header, zsm_tt_item) and FM ZSM_FM_CREATE_DEEP_HEADER are
+*& placeholders for the artefacts your own SEGW project generates.
 *&
 *& AUTHORIZATION BOUNDARY
 *& SAP Gateway authenticates the caller and checks that the user may reach
@@ -69,7 +69,7 @@
         " ---------------------------------------------------------------
         " 3) Call the business API.
         " ---------------------------------------------------------------
-        CALL FUNCTION 'ZSM_F_DATA'
+        CALL FUNCTION 'ZSM_FM_CREATE_DEEP_HEADER'
           EXPORTING is_header = ls_header
           IMPORTING es_header = ls_header       " server-assigned keys come back here
           TABLES    it_items  = lt_items

@@ -3,8 +3,8 @@
 *&---------------------------------------------------------------------
 *& REFERENCE COOKBOOK - READ BEFORE COPYING
 *&
-*& Independent reference method body. Types and FM ZSM_GET_DMS are
-*& placeholders for your own artefacts.
+*& Independent reference method body. Types and FM
+*& ZSM_FM_READ_DOCUMENT are placeholders for your own artefacts.
 *&
 *& Triggered by:  GET .../DocumentSet('0000000001')/$value
 *&
@@ -77,7 +77,7 @@
     " ---------------------------------------------------------------
     " 3) Read the content.
     " ---------------------------------------------------------------
-    CALL FUNCTION 'ZSM_GET_DMS'
+    CALL FUNCTION 'ZSM_FM_READ_DOCUMENT'
       EXPORTING iv_document_id = lv_document_id
       IMPORTING et_dms_data    = lt_documents.
 
