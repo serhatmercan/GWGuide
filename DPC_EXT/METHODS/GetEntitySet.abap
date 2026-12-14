@@ -324,9 +324,17 @@
 *&---------------------------------------------------------------------
   METHOD xxxset_get_entityset.
 
+    " Local types are named like variables, without a prefix
+    " (ABAPGuide Rule 2.1).
+    TYPES: BEGIN OF sort_mapping,
+             property TYPE string,
+             field    TYPE fieldname,
+           END OF sort_mapping,
+           sort_mappings TYPE HASHED TABLE OF sort_mapping WITH UNIQUE KEY property.
+
     " Explicit, auditable mapping: OData property -> ABAP component.
     " Anything not listed here is not sortable, by design.
-    DATA(sort_map) = VALUE ty_t_sort_map(
+    DATA(sort_map) = VALUE sort_mappings(
         ( property = 'OrderNo'     field = 'ORDER_NO' )
         ( property = 'Material'    field = 'MATNR'    )
         ( property = 'CreatedOn'   field = 'ERDAT'    )

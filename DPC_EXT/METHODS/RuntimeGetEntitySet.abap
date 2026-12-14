@@ -109,7 +109,13 @@
     " Use when you need SORT semantics the utility does not give you.
     " The allow-list is mandatory: $orderby is client-controlled, and a
     " property name that is not a real component makes a dynamic SORT dump.
-*    DATA(sort_map) = VALUE ty_t_sort_map(
+*    TYPES: BEGIN OF sort_mapping,
+*             property TYPE string,
+*             field    TYPE fieldname,
+*           END OF sort_mapping,
+*           sort_mappings TYPE HASHED TABLE OF sort_mapping WITH UNIQUE KEY property.
+*
+*    DATA(sort_map) = VALUE sort_mappings(
 *        ( property = 'OrderNo'   field = 'ORDER_NO' )
 *        ( property = 'CreatedOn' field = 'ERDAT'    ) ).
 *
