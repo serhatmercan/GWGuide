@@ -77,7 +77,8 @@
 *& surfaces immediately instead of silently skipping the rest of the
 *& annotations. Wrapping each block in TRY ... CATCH ... ENDTRY with an
 *& empty handler is the anti-pattern this repository warns about.
-*& (Verify the RAISING clause on DEFINE in your own generated MPC class.)
+*& DEFINE is declared RAISING /IWBEP/CX_MGW_MED_EXCEPTION in the
+*& abstract superclass /IWBEP/CL_MGW_ABS_MODEL.
 *&---------------------------------------------------------------------
   METHOD define.
 
