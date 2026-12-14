@@ -16,7 +16,9 @@ changes automatically unless batching is explicitly disabled.
 - **Atomic changes.** Modifying operations grouped in a *changeset* are meant to be
   committed or rejected together — see [Changesets and the SAP LUW](#changesets-and-the-sap-luw).
 - **It changes how your DPC_EXT code is called.** Your methods are invoked once per
-  operation inside the batch, in the same work process, within one Gateway request.
+  operation inside the batch, in the same work process, within one Gateway request. In
+  defer mode a changeset goes to `CHANGESET_PROCESS` as a whole instead - see
+  [Changesets and the SAP LUW](#changesets-and-the-sap-luw).
 
 ## Structure
 
@@ -25,7 +27,8 @@ A `$batch` body is a MIME multipart document.
 - The **outer** multipart (`multipart/mixed; boundary=batch_<id>`) holds *batch parts*.
 - A batch part is either a single **retrieve** operation (`GET`) or a **changeset**.
 - A **changeset** is a nested multipart (`multipart/mixed; boundary=changeset_<id>`)
-  containing one or more **modifying** operations (`POST` / `PUT` / `MERGE` / `DELETE`).
+  containing one or more **modifying** operations (`POST` / `PUT` / `PATCH` / `MERGE` /
+  `DELETE`).
 - `GET` operations must **not** appear inside a changeset.
 
 ## Request example
