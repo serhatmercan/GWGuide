@@ -29,12 +29,12 @@
 
   METHOD /iwbep/if_mgw_appl_srv_runtime~get_expanded_entity.
 
-    DATA ls_deep    TYPE zcl_zsm_mpc_ext=>ts_deep.
-    DATA ls_header  TYPE zsm_s_header.
-    DATA lt_items   TYPE zsm_tt_item.
-    DATA lt_objects TYPE zsm_tt_object.
-    DATA lt_return  TYPE bapiret2_t.
-    DATA lv_error   TYPE abap_bool.
+    DATA deep_entity    TYPE zcl_zsm_mpc_ext=>ts_deep.
+    DATA header         TYPE zsm_s_header.
+    DATA header_items   TYPE zsm_tt_item.
+    DATA header_objects TYPE zsm_tt_object.
+    DATA bapi_messages  TYPE bapiret2_t.
+    DATA has_error      TYPE abap_bool.
 
     CASE io_tech_request_context->get_entity_type_name( ).
       WHEN 'Deep'.
@@ -46,22 +46,22 @@
         "    The generated type carries the real domain of the key - never
         "    a hand-typed CHAR1, which silently truncates.
         " ---------------------------------------------------------------
-        DATA ls_keys TYPE zcl_zsm_mpc_ext=>ts_header.
+        DATA keys TYPE zcl_zsm_mpc_ext=>ts_header.
 
-        io_tech_request_context->get_converted_keys( IMPORTING es_key_values = ls_keys ).
+        io_tech_request_context->get_converted_keys( IMPORTING es_key_values = keys ).
 
-        DATA(lo_message_container) = mo_context->get_message_container( ).
+        DATA(messages) = mo_context->get_message_container( ).
 
-        IF ls_keys-key IS INITIAL.
+        IF keys-key IS INITIAL.
           " Missing key is a client error, not a silent empty response.
           " zsm_msg 002: Key &1 is missing in the request
-          lo_message_container->add_message( iv_msg_type   = 'E'
-                                             iv_msg_id     = 'ZSM_MSG'
-                                             iv_msg_number = '002'
-                                             iv_msg_v1     = 'Key' ).
+          messages->add_message( iv_msg_type   = 'E'
+                                 iv_msg_id     = 'ZSM_MSG'
+                                 iv_msg_number = '002'
+                                 iv_msg_v1     = 'Key' ).
 
           RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                                  message_container = lo_message_container
+                                  message_container = messages
                                   http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
         ENDIF.
 
@@ -69,26 +69,26 @@
         " 2) Read header + children in one backend call.
         " ---------------------------------------------------------------
         CALL FUNCTION 'ZSM_FM_READ_DEEP_HEADER'
-          EXPORTING iv_key     = ls_keys-key
-          IMPORTING ev_error   = lv_error
-                    es_header  = ls_header
-          TABLES    it_items   = lt_items
-                    it_objects = lt_objects
-                    et_return  = lt_return.
+          EXPORTING header_key    = keys-key
+          IMPORTING has_error     = has_error
+                    header        = header
+          TABLES    items         = header_items
+                    objects       = header_objects
+                    bapi_messages = bapi_messages.
 
         " ---------------------------------------------------------------
         " 3) A backend failure must not be reported as an empty success.
         "    Check E, A and X (GW Rule 5.4).
         " ---------------------------------------------------------------
-        IF lv_error = abap_true
-        OR line_exists( lt_return[ type = 'E' ] )
-        OR line_exists( lt_return[ type = 'A' ] )
-        OR line_exists( lt_return[ type = 'X' ] ).
-          lo_message_container->add_messages_from_bapi( it_bapi_messages          = lt_return
-                                                        iv_add_to_response_header = abap_true ).
+        IF has_error = abap_true
+        OR line_exists( bapi_messages[ type = 'E' ] )
+        OR line_exists( bapi_messages[ type = 'A' ] )
+        OR line_exists( bapi_messages[ type = 'X' ] ).
+          messages->add_messages_from_bapi( it_bapi_messages          = bapi_messages
+                                            iv_add_to_response_header = abap_true ).
 
           RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                                  message_container = lo_message_container
+                                  message_container = messages
                                   http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-bad_request ).
         ENDIF.
 
@@ -99,15 +99,15 @@
         "    explicit 404: the business exception has no default HTTP
         "    status (GW Rules 4.5, 5.1).
         " ---------------------------------------------------------------
-        IF ls_header IS INITIAL.
+        IF header IS INITIAL.
           " zsm_msg 001: Entry with key &1 not found
-          lo_message_container->add_message( iv_msg_type   = 'E'
-                                             iv_msg_id     = 'ZSM_MSG'
-                                             iv_msg_number = '001'
-                                             iv_msg_v1     = CONV #( ls_keys-key ) ).
+          messages->add_message( iv_msg_type   = 'E'
+                                 iv_msg_id     = 'ZSM_MSG'
+                                 iv_msg_number = '001'
+                                 iv_msg_v1     = CONV #( keys-key ) ).
 
           RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
-                                  message_container = lo_message_container
+                                  message_container = messages
                                   http_status_code  = /iwbep/cx_mgw_busi_exception=>gcs_http_status_codes-not_found ).
         ENDIF.
 
@@ -115,19 +115,19 @@
         " 5) Build ONE deep structure and return exactly that structure.
         "    Nested component names must match the navigation properties.
         " ---------------------------------------------------------------
-        ls_deep = VALUE #( BASE CORRESPONDING #( ls_header )
-                           items   = CORRESPONDING #( lt_items )
-                           objects = CORRESPONDING #( lt_objects ) ).
+        deep_entity = VALUE #( BASE CORRESPONDING #( header )
+                               items   = CORRESPONDING #( header_items )
+                               objects = CORRESPONDING #( header_objects ) ).
 
-        copy_data_to_ref( EXPORTING is_data = ls_deep
+        copy_data_to_ref( EXPORTING is_data = deep_entity
                           CHANGING  cr_data = er_entity ).
 
         " Tell the framework which $expand clauses were resolved here,
         " otherwise it will try to resolve them again.
         et_expanded_tech_clauses = VALUE #( ( `ITEMS` ) ( `OBJECTS` ) ).
 
-        lo_message_container->add_messages_from_bapi( it_bapi_messages          = lt_return
-                                                      iv_add_to_response_header = abap_true ).
+        messages->add_messages_from_bapi( it_bapi_messages          = bapi_messages
+                                          iv_add_to_response_header = abap_true ).
 
       WHEN OTHERS.
         " Delegate everything else - and let framework exceptions propagate.
