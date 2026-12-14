@@ -97,7 +97,7 @@ Example complex type `PlanningWindow`:
 
 | Name | Edm Core Type | Prec. | ABAP Field Name |
 |---|---|---|---|
-| `LineNo` | `Edm.String` | | `LINE_NO` |
+| `LineNumber` | `Edm.String` | | `LINE_NUMBER` |
 | `PartnerName` | `Edm.String` | | `PARTNER_NAME` |
 | `PlanStartTime` | `Edm.Time` | | `PLAN_START_TIME` |
 | `PlanStartDate` | `Edm.DateTime` | 7 | `PLAN_START_DATE` |
