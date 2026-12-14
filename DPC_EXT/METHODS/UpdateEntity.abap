@@ -21,6 +21,10 @@
 *& destination - in a standalone request only, after the E/A/X check (GW
 *& Rules 5.4, 6.4). Example 2 therefore commits on the remote branch
 *& only. See the root README, "Transaction Handling (SAP LUW)".
+*&
+*& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14
+*&   Example 1  activated, carrier zcl_zsm_dpc_update_skeleton
+*&   Example 2  activated after a fix, carrier zcl_zsm_dpc_update_rfc
 *&---------------------------------------------------------------------
 
 *&---------------------------------------------------------------------
@@ -87,7 +91,9 @@
     DATA entity        TYPE zcl_zsm_mpc=>ts_main.
     DATA keys          TYPE zcl_zsm_mpc=>ts_keys.
     DATA bapi_messages TYPE bapiret2_t.
-    DATA error_text    TYPE string.
+    " MESSAGE in EXCEPTIONS needs a character-like field (c, n, d, t);
+    " a string is rejected by the syntax check.
+    DATA error_text    TYPE bapi_msg.
     DATA return_code   TYPE sy-subrc.
 
     DATA(messages) = mo_context->get_message_container( ).
