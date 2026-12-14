@@ -45,6 +45,12 @@
 *& business authorization must happen before the call.
 *&
 *& All system IDs and destination names below are neutral placeholders.
+*&
+*& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14,
+*&              activated after two fixes, carrier
+*&              zcl_zsm_dpc_destination (Examples 1-3 in a
+*&              xxxset_get_entity redefinition; stand-ins selection,
+*&              headers)
 *&---------------------------------------------------------------------
 
 *&---------------------------------------------------------------------
@@ -69,7 +75,9 @@ SELECT SINGLE mgdeam~system_alias, dfsyal~rfc_dest
   INNER JOIN /iwfnd/c_dfsyal  AS dfsyal  ON dfsyal~system_alias    EQ mgdeam~system_alias
   WHERE med_srh~service_name    EQ 'TASKPROCESSING'   " standard SAP service, example only
     AND med_srh~service_version EQ '1'
-    AND dfsyal~is_default       EQ @abap_true
+    " The default flag belongs to the service-alias assignment
+    " (/IWFND/C_MGDEAM); /IWFND/C_DFSYAL has no IS_DEFAULT column.
+    AND mgdeam~is_default       EQ @abap_true
   INTO @DATA(system_alias_entry).
 
 *&---------------------------------------------------------------------
@@ -79,7 +87,9 @@ SELECT SINGLE mgdeam~system_alias, dfsyal~rfc_dest
 " through the data-provider facade. Release-safe, transport-friendly, and
 " it handles embedded and hub deployment from one code path.
 " ---------------------------------------------------------------------
-DATA error_text  TYPE string.
+" MESSAGE in EXCEPTIONS needs a character-like field (c, n, d, t);
+" a string is rejected by the syntax check.
+DATA error_text  TYPE bapi_msg.
 DATA return_code TYPE sy-subrc.
 
 CONSTANTS function_module TYPE tfdir-funcname VALUE 'ZSM_FM_READ_HEADERS'.
