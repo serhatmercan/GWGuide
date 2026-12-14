@@ -108,7 +108,7 @@
 
     LOOP AT lo_filter->get_filter_select_options( ) ASSIGNING FIELD-SYMBOL(<ls_select_option>).
       CASE <ls_select_option>-property.
-        WHEN 'Matnr'.
+        WHEN 'Material'.
           lo_filter->convert_select_option( EXPORTING is_select_option = <ls_select_option>
                                             IMPORTING et_select_option = lr_matnr ).
       ENDCASE.
@@ -117,12 +117,12 @@
     " ---------------------------------------------------------------
     " 2) Read - the demonstrated filter is PUSHED DOWN to the database.
     "
-    "    lr_matnr is applied in the WHERE clause, so the Matnr filter is
-    "    evaluated by the database and not in ABAP.
+    "    lr_matnr is applied in the WHERE clause, so the Material filter
+    "    is evaluated by the database and not in ABAP.
     "
     "    An EMPTY range is a no-op in Open SQL - "matnr IN @lr_matnr"
-    "    matches EVERY row when no Matnr filter was sent. That is the most
-    "    common cause of an accidental full-table read in a Gateway
+    "    matches EVERY row when no Material filter was sent. That is the
+    "    most common cause of an accidental full-table read in a Gateway
     "    service. Guard against it with sap:required-in-filter in MPC_EXT,
     "    or with the sample cap below.
     "
@@ -141,8 +141,9 @@
     "    run. It is a safety limit that keeps this illustration bounded -
     "    it is NOT part of OData query semantics. Consequences:
     "
-    "      - any $filter property OTHER than Matnr is evaluated in step 3,
-    "        so matching rows beyond row 5000 were already discarded
+    "      - any $filter property OTHER than Material is evaluated in
+    "        step 3, so matching rows beyond row 5000 were already
+    "        discarded
     "      - the inline count in step 4 counts within the capped sample,
     "        not the true filtered total
     "      - the sort in step 5 orders the sample, so it is not a global
@@ -162,7 +163,7 @@
 
     " ---------------------------------------------------------------
     " 3) FILTER - apply any remaining $filter properties in memory.
-    "    (Matnr was already handled by the database above.)
+    "    (Material was already handled by the database above.)
     " ---------------------------------------------------------------
     /iwbep/cl_mgw_data_util=>filtering( EXPORTING it_select_options = it_filter_select_options
                                         CHANGING  ct_data           = et_entityset ).

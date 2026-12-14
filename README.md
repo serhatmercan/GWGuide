@@ -124,13 +124,13 @@ LICENSE
 |---|---|
 | Entity set | `GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet` |
 | Single entity | `GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet('4500000005')` |
-| Composite key | `GET /sap/opu/odata/sap/ZSM_SRV/ItemSet(Ebeln='4500000000',Ebelp='00010')` |
+| Composite key | `GET /sap/opu/odata/sap/ZSM_SRV/ItemSet(DocumentNumber='4500000000',ItemNumber='00010')` |
 | Numeric key | `GET /sap/opu/odata/sap/ZSM_SRV/ProductSet(42)` |
 | GUID key | `GET /sap/opu/odata/sap/ZSM_SRV/DocumentSet(guid'005056a5-1f2e-1eda-8fb2-1a2b3c4d5e6f')` |
-| `$filter` | `GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet?$filter=Erdat ge datetime'2021-12-26T00:00:00'` |
-| `$filter` with a quote | `GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet?$filter=Ernam eq 'O''Brien'` |
-| `$orderby` | `GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet?$orderby=Erdat desc` |
-| `$select` | `GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet?$select=Ernam,Bukrs,Ebeln` |
+| `$filter` | `GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet?$filter=CreatedOn ge datetime'2021-12-26T00:00:00'` |
+| `$filter` with a quote | `GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet?$filter=CreatedBy eq 'O''Brien'` |
+| `$orderby` | `GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet?$orderby=CreatedOn desc` |
+| `$select` | `GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet?$select=CreatedBy,CompanyCode,DocumentNumber` |
 | `$expand` | `GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet('4500000005')?$expand=HeaderToItemNav` |
 | Navigation | `GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet('4500000005')/HeaderToItemNav` |
 | `$top` / `$skip` | `GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet?$top=10&$skip=10` |

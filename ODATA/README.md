@@ -18,9 +18,9 @@ All values are generic placeholders.
 An OData request URI decomposes into five parts:
 
 ```
-https://example.sap.system:44300/sap/opu/odata/sap/ZSM_SRV/ItemSet?$select=Ebeln,Ebelp,Matnr
-└─┬──┘ └────────┬───────────┘└──────────┬──────────────┘└────┬────┘ └──────────┬──────────┘
-scheme        authority              service root      resource path      query options
+https://example.sap.system:44300/sap/opu/odata/sap/ZSM_SRV/ItemSet?$select=DocumentNumber,ItemNumber,Material
+└─┬─┘   └──────────┬───────────┘└────────────┬────────────┘└──┬──┘ └───────────────────┬────────────────────┘
+scheme         authority               service root     resource path            query options
               (host:port)
 ```
 
@@ -30,7 +30,7 @@ scheme        authority              service root      resource path      query 
 | **Authority** | `example.sap.system:44300` | Host and port of the Gateway hub (or the embedded system). |
 | **Service root** | `/sap/opu/odata/sap/ZSM_SRV/` | Fixed SAP Gateway prefix `/sap/opu/odata/sap/` plus the registered service name. A version suffix may appear: `ZSM_SRV;v=2`. |
 | **Resource path** | `ItemSet` | Entity set, entity, property, navigation property, `$metadata`, `$batch`, `$count` or `$value`. |
-| **Query options** | `$select=Ebeln,Ebelp,Matnr` | System query options (`$`-prefixed) and custom/SAP parameters. |
+| **Query options** | `$select=DocumentNumber,ItemNumber,Material` | System query options (`$`-prefixed) and custom/SAP parameters. |
 
 *Scheme + authority + service root + resource path* forms the URL; the whole string including
 query options is the URI.
@@ -51,12 +51,12 @@ there.
 ## Reading entities
 
 ```
-GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet                            entity set (query)
-GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet('4500000005')              single entity
-GET /sap/opu/odata/sap/ZSM_SRV/ItemSet(Ebeln='4500000000',Ebelp='00010')     composite key
-GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet('4500000005')/Bukrs        single property
-GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet('4500000005')/Bukrs/$value     raw property value
-GET /sap/opu/odata/sap/ZSM_SRV/DocumentSet('0000000001')/$value     media resource content
+GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet                                                entity set (query)
+GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet('4500000005')                                  single entity
+GET /sap/opu/odata/sap/ZSM_SRV/ItemSet(DocumentNumber='4500000000',ItemNumber='00010')  composite key
+GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet('4500000005')/CompanyCode                      single property
+GET /sap/opu/odata/sap/ZSM_SRV/HeaderSet('4500000005')/CompanyCode/$value               raw property value
+GET /sap/opu/odata/sap/ZSM_SRV/DocumentSet('0000000001')/$value                         media resource content
 ```
 
 ### Key syntax
@@ -69,7 +69,7 @@ The key literal form depends on the EDM type:
 | `Edm.Int32` / `Edm.Int64` / `Edm.Decimal` | **unquoted** | `ProductSet(42)` |
 | `Edm.Guid` | `guid'…'` | `DocumentSet(guid'005056a5-1f2e-1eda-8fb2-1a2b3c4d5e6f')` |
 | `Edm.DateTime` | `datetime'…'` | `LogSet(datetime'2024-11-13T00:00:00')` |
-| Composite | `Name=value` pairs, comma-separated | `ItemSet(Ebeln='4500000000',Ebelp='00010')` |
+| Composite | `Name=value` pairs, comma-separated | `ItemSet(DocumentNumber='4500000000',ItemNumber='00010')` |
 
 Keys travel in **external** format — the ALPHA/conversion-exit-converted form the user sees.
 `io_tech_request_context->get_converted_keys( )` hands them to your DPC already converted to
@@ -98,9 +98,9 @@ On the ABAP side, navigation is served by `GET_ENTITYSET` (via `it_navigation_pa
 
 | Option | Example | Notes |
 |---|---|---|
-| `$filter` | `?$filter=Bukrs eq 'CC01'` | See below |
-| `$orderby` | `?$orderby=Erdat desc,Ebeln asc` | `asc` is the default |
-| `$select` | `?$select=Ernam,Bukrs,Ebeln` | Comma-separated, no spaces |
+| `$filter` | `?$filter=CompanyCode eq 'CC01'` | See below |
+| `$orderby` | `?$orderby=CreatedOn desc,DocumentNumber asc` | `asc` is the default |
+| `$select` | `?$select=CreatedBy,CompanyCode,DocumentNumber` | Comma-separated, no spaces |
 | `$expand` | `?$expand=HeaderToItemNav` | See above |
 | `$top` | `?$top=10` | Page size |
 | `$skip` | `?$skip=10` | Offset |
@@ -143,12 +143,12 @@ Operators: `eq` `ne` `gt` `ge` `lt` `le`, combined with `and` / `or` / `not` and
 Functions include `substringof`, `startswith`, `endswith`, `tolower`, `toupper`, `length`.
 
 ```
-?$filter=Bukrs eq 'CC01'
-?$filter=Bukrs eq 'CC01' and Werks eq 'PL01'
-?$filter=Erdat ge datetime'2021-12-26T00:00:00' and Erdat le datetime'2022-12-26T00:00:00'
-?$filter=substringof('EXAMPLE',Ernam)
-?$filter=startswith(Matnr,'A')
-?$filter=Netwr gt 1000.00m
+?$filter=CompanyCode eq 'CC01'
+?$filter=CompanyCode eq 'CC01' and Plant eq 'PL01'
+?$filter=CreatedOn ge datetime'2021-12-26T00:00:00' and CreatedOn le datetime'2022-12-26T00:00:00'
+?$filter=substringof('EXAMPLE',CreatedBy)
+?$filter=startswith(Material,'A')
+?$filter=NetValue gt 1000.00m
 ```
 
 **Literal forms:**
@@ -185,8 +185,8 @@ or `curl` needs them encoded:
 | `$` | `%24` (in values; system query option names are not encoded) |
 
 ```
-?$filter=Bukrs%20eq%20%271000%27
-?$select=Ebeln%2cEbelp%2cMatnr
+?$filter=CompanyCode%20eq%20%27CC01%27
+?$select=DocumentNumber%2cItemNumber%2cMaterial
 ```
 
 The same applies when your DPC *builds* a URL: interpolating a raw key into a `$value` URL
