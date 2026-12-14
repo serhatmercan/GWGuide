@@ -43,10 +43,9 @@
 *&      and believes the operation succeeded.
 *&
 *& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14,
-*&              activated after a fix, carrier zcl_zsm_dpc_exception
-*&              (live sections 1-4 in a xxxset_get_entity
-*&              redefinition; stand-ins entry_key, row, column,
-*&              invalid_value, return_code)
+*&              activated, carrier zcl_zsm_dpc_7b_b (live sections
+*&              1-4 in a xxxset_get_entity redefinition; stand-ins
+*&              entry_key, row, column, invalid_value, return_code)
 *&---------------------------------------------------------------------
 
 
@@ -158,6 +157,12 @@ ENDIF.
 TRY.
     " ... call that may raise something unexpected ...
 
+  CATCH /iwbep/cx_mgw_base_exception INTO DATA(gateway_error).
+    " A Gateway exception raised inside the TRY already carries its
+    " category and HTTP status: pass it on unchanged, so that cx_root
+    " below does not report a business rejection as technical.
+    RAISE EXCEPTION gateway_error.
+
   CATCH cx_root INTO DATA(unexpected_error).
     " Log the unexpected exception, then raise WITHOUT it as previous. The
     " framework puts the text and class name of every exception in the
@@ -182,15 +187,17 @@ ENDTRY.
 *& 5) Calling super - what NOT to do
 *&---------------------------------------------------------------------
 
-" WRONG - the failure disappears and the client gets an empty HTTP 200:
+" WRONG - DO NOT COPY.
+" The failure disappears and the client gets an empty HTTP 200:
 *    TRY.
 *        super->xxxset_get_entityset( ... ).
 *      CATCH /iwbep/cx_mgw_busi_exception.
 *      CATCH /iwbep/cx_mgw_tech_exception.
 *    ENDTRY.
 
-" WRONG - a technical failure is misreported as a business error, and
-" super's own message container is thrown away:
+" WRONG - DO NOT COPY.
+" A technical failure is misreported as a business error, and super's
+" own message container is thrown away:
 *    CATCH /iwbep/cx_mgw_tech_exception.
 *      RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
 *                              message_container = me->/iwbep/if_mgw_conv_srv_runtime~get_message_container( ) ).
