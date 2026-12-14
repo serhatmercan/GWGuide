@@ -16,6 +16,9 @@
 *& GET_STREAM, and THAT is where the business authorization for the
 *& document content must be enforced - see GetStream.abap. Returning a URL
 *& is not an access decision.
+*&
+*& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14,
+*&              carrier zcl_zsm_dpc_document_set
 *&---------------------------------------------------------------------
 
   METHOD documentset_get_entityset.
