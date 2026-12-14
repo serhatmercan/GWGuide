@@ -5,12 +5,14 @@
 *&
 *& Independent reference method body. Not intended to be pasted together
 *& with the other files into one DPC_EXT class. Types such as
-*& zcl_zsm_mpc_ext=>ts_deep and FM ZSM_FM_READ_DEEP_HEADER are
+*& zcl_zsm_mpc_ext=>ts_header_deep and FM ZSM_FM_READ_DEEP_HEADER are
 *& placeholders.
 *&
 *& Routing reminder:
-*&   GET .../DeepSet('1')?$expand=Items -> GET_EXPANDED_ENTITY    (ER_ENTITY)
-*&   GET .../DeepSet?$expand=Items      -> GET_EXPANDED_ENTITYSET (ER_ENTITYSET)
+*&   GET .../HeaderSet('1')?$expand=HeaderToItemNav
+*&       -> GET_EXPANDED_ENTITY    (ER_ENTITY)
+*&   GET .../HeaderSet?$expand=HeaderToItemNav
+*&       -> GET_EXPANDED_ENTITYSET (ER_ENTITYSET)
 *&
 *& SIGNATURE
 *& The super call below matches the documented interface of
@@ -27,14 +29,14 @@
 *& iv_filter_string. Those belong to GET_EXPANDED_ENTITYSET.
 *&
 *& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14,
-*&              syntax-checked only (carrier
-*&              zcl_zsm_dpc_expanded_entity; placeholders zsm_s_header,
-*&              zsm_tt_item, zsm_tt_object not created)
+*&              syntax-checked only (carrier zcl_zsm_dpc_7b_e;
+*&              placeholders zsm_s_header, zsm_tt_item,
+*&              zsm_tt_object not created)
 *&---------------------------------------------------------------------
 
   METHOD /iwbep/if_mgw_appl_srv_runtime~get_expanded_entity.
 
-    DATA deep_entity    TYPE zcl_zsm_mpc_ext=>ts_deep.
+    DATA deep_entity    TYPE zcl_zsm_mpc_ext=>ts_header_deep.
     DATA header         TYPE zsm_s_header.
     DATA header_items   TYPE zsm_tt_item.
     DATA header_objects TYPE zsm_tt_object.
@@ -42,7 +44,7 @@
     DATA has_error      TYPE abap_bool.
 
     CASE io_tech_request_context->get_entity_type_name( ).
-      WHEN 'Deep'.
+      WHEN 'Header'.
 
         " ---------------------------------------------------------------
         " 1) Key extraction (GW Rule 4.4).
@@ -71,7 +73,8 @@
         ENDIF.
 
         " ---------------------------------------------------------------
-        " 2) Read header + children in one backend call.
+        " 2) <-- BUSINESS AUTHORIZATION CHECK BELONGS HERE.
+        "    Then read header + children in one backend call.
         " ---------------------------------------------------------------
         CALL FUNCTION 'ZSM_FM_READ_DEEP_HEADER'
           EXPORTING header_key    = keys-key
@@ -118,18 +121,19 @@
 
         " ---------------------------------------------------------------
         " 5) Build ONE deep structure and return exactly that structure.
-        "    Nested component names must match the navigation properties.
+        "    Nested component names follow the navigation properties
+        "    (GW Rules 2.6, 3.5).
         " ---------------------------------------------------------------
         deep_entity = VALUE #( BASE CORRESPONDING #( header )
-                               items   = CORRESPONDING #( header_items )
-                               objects = CORRESPONDING #( header_objects ) ).
+                               headertoitemnav   = CORRESPONDING #( header_items )
+                               headertoobjectnav = CORRESPONDING #( header_objects ) ).
 
         copy_data_to_ref( EXPORTING is_data = deep_entity
                           CHANGING  cr_data = er_entity ).
 
         " Tell the framework which $expand clauses were resolved here,
-        " otherwise it will try to resolve them again.
-        et_expanded_tech_clauses = VALUE #( ( `ITEMS` ) ( `OBJECTS` ) ).
+        " otherwise it will try to resolve them again (GW Rule 4.6).
+        et_expanded_tech_clauses = VALUE #( ( `HEADERTOITEMNAV` ) ( `HEADERTOOBJECTNAV` ) ).
 
         messages->add_messages_from_bapi( it_bapi_messages          = bapi_messages
                                           iv_add_to_response_header = abap_true ).
