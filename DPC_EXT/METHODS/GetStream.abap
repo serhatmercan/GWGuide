@@ -22,7 +22,7 @@
 *& correct one is application-specific.
 *&
 *& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14,
-*&              syntax-checked only (carrier zcl_zsm_dpc_get_stream;
+*&              syntax-checked only (carrier zcl_zsm_dpc_7b_e;
 *&              placeholder zsm_s_document_content not created)
 *&---------------------------------------------------------------------
 
@@ -66,7 +66,7 @@
       messages->add_message( iv_msg_type   = 'E'
                              iv_msg_id     = 'ZSM_MSG'
                              iv_msg_number = '002'
-                             iv_msg_v1     = 'DocumentID' ).
+                             iv_msg_v1     = 'DocumentId' ).
 
       RAISE EXCEPTION NEW /iwbep/cx_mgw_busi_exception(
                               message_container = messages
@@ -124,6 +124,10 @@
       TRY.
           " cl_fp_pdf_object cannot be instantiated with NEW; the PDF
           " object comes from the factory and is typed if_fp_pdf_object.
+          " 'ADS' is the usual name of the default ADS connection, not a
+          " backend RFC destination.
+          " VERSION-DEPENDENT: ADS connection name. Verify the name
+          " configured in your system.
           DATA(pdf_object) = cl_fp=>get_reference( )->create_pdf_object( connection = 'ADS' ).
 
           pdf_object->set_document( pdfdata = content ).
