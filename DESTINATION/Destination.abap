@@ -3,9 +3,11 @@
 *&---------------------------------------------------------------------
 *& REFERENCE COOKBOOK - READ BEFORE COPYING
 *&
-*& STATEMENT FRAGMENTS for use inside a DPC_EXT method. Three alternatives,
-*& each opened by an "*& Example N" banner; only one is live. Example 2 is
-*& the one to use in productive code (GW Rule 10.1).
+*& STATEMENT FRAGMENTS for use inside a DPC_EXT method. Three examples,
+*& each opened by an "*& Example N" banner. Only Example 2 is live code
+*& and the one to use (GW Rules 2.7, 10.1). Examples 1 and 3 are
+*& commented-out counter-examples under "WRONG - DO NOT COPY.", kept so
+*& that they can be recognised in existing code.
 *&
 *& THE THREE CONCEPTS - keep them apart
 *&
@@ -47,19 +49,17 @@
 *& All system IDs and destination names below are neutral placeholders.
 *&
 *& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14,
-*&              activated after two fixes, carrier
-*&              zcl_zsm_dpc_destination (Examples 1-3 in a
+*&              activated, carrier zcl_zsm_dpc_7b_a (Example 2 in a
 *&              xxxset_get_entity redefinition; stand-ins selection,
-*&              headers)
+*&              headers; Examples 1 and 3 are comments)
 *&---------------------------------------------------------------------
 
 *&---------------------------------------------------------------------
-*& Example 1 - read the configured alias straight from the Gateway tables
+*& Example 1 - read the alias from the Gateway tables (counter-example)
 *&---------------------------------------------------------------------
-" DIAGNOSTIC USE ONLY. Useful for understanding how /IWFND/MAINT_SERVICE
-" stores its configuration, or for a one-off analysis report.
-"
-" Do NOT use this in productive code:
+" WRONG - DO NOT COPY. Reads the configured alias straight from the
+" Gateway tables and names a service in code - an anti-pattern outside a
+" one-off diagnosis (GW Rule 2.7):
 "   - /IWFND/C_MGDEAM, /IWFND/I_MED_SRH and /IWFND/C_DFSYAL are framework
 "     -internal tables/views, not a released API; their structure can
 "     change between SAP_GWFND releases and support packages
@@ -69,23 +69,27 @@
 " Use Example 2 instead.
 "
 " NOT A RELEASED API - verify in your system.
-SELECT SINGLE mgdeam~system_alias, dfsyal~rfc_dest
-  FROM /iwfnd/c_mgdeam AS mgdeam
-  INNER JOIN /iwfnd/i_med_srh AS med_srh ON med_srh~srv_identifier EQ mgdeam~service_id
-  INNER JOIN /iwfnd/c_dfsyal  AS dfsyal  ON dfsyal~system_alias    EQ mgdeam~system_alias
-  WHERE med_srh~service_name    EQ 'TASKPROCESSING'   " standard SAP service, example only
-    AND med_srh~service_version EQ '1'
-    " The default flag belongs to the service-alias assignment
-    " (/IWFND/C_MGDEAM); /IWFND/C_DFSYAL has no IS_DEFAULT column.
-    AND mgdeam~is_default       EQ @abap_true
-  INTO @DATA(system_alias_entry).
+*SELECT SINGLE mgdeam~system_alias, dfsyal~rfc_dest
+*  FROM /iwfnd/c_mgdeam AS mgdeam
+*  INNER JOIN /iwfnd/i_med_srh AS med_srh ON med_srh~srv_identifier EQ mgdeam~service_id
+*  INNER JOIN /iwfnd/c_dfsyal  AS dfsyal  ON dfsyal~system_alias    EQ mgdeam~system_alias
+*  WHERE med_srh~service_name    EQ 'TASKPROCESSING'   " standard SAP service, example only
+*    AND med_srh~service_version EQ '1'
+*    " The default flag belongs to the service-alias assignment
+*    " (/IWFND/C_MGDEAM); /IWFND/C_DFSYAL has no IS_DEFAULT column.
+*    AND mgdeam~is_default       EQ @abap_true
+*  INTO @DATA(system_alias_entry).
 
 *&---------------------------------------------------------------------
 *& Example 2 - resolve from the service configuration (use this one)
 *&---------------------------------------------------------------------
 " Asks the framework which destination THIS service is configured with,
-" through the data-provider facade. Release-safe, transport-friendly, and
-" it handles embedded and hub deployment from one code path.
+" through the data-provider facade. Transport-friendly, and it handles
+" embedded and hub deployment from one code path.
+"
+" VERSION-DEPENDENT: destination lookup.
+" NOT A RELEASED API - verify in your system.
+" /IWBEP/CL_SB_GEN_DPC_RT_UTIL=>GET_RFC_DESTINATION (GW Rule 10.1).
 " ---------------------------------------------------------------------
 " MESSAGE in EXCEPTIONS needs a character-like field (c, n, d, t);
 " a string is rejected by the syntax check.
@@ -97,6 +101,7 @@ CONSTANTS function_module TYPE tfdir-funcname VALUE 'ZSM_FM_READ_HEADERS'.
 DATA(data_provider_facade) = /iwbep/if_mgw_conv_srv_runtime~get_dp_facade( ).
 DATA(rfc_destination)      = /iwbep/cl_sb_gen_dpc_rt_util=>get_rfc_destination( io_dp_facade = data_provider_facade ).
 
+" <-- BUSINESS AUTHORIZATION CHECK BELONGS HERE.
 IF rfc_destination IS INITIAL OR rfc_destination = 'NONE'.
 
   " EMBEDDED deployment - hub and backend are the same system.
@@ -152,39 +157,36 @@ IF return_code <> 0.
 ENDIF.
 
 *&---------------------------------------------------------------------
-*& Example 3 - resolve from sy-sysid
+*& Example 3 - map sy-sysid to a destination (counter-example)
 *&---------------------------------------------------------------------
-" LAST RESORT. Shown because it is common in the field, and because its
-" drawbacks are worth understanding:
+" WRONG - DO NOT COPY. Maps sy-sysid to a destination name - an
+" anti-pattern under ABAPGuide Rule 8.5 and GW Rule 2.7, which say the
+" destination comes from the system alias and never from code. It is
+" shown because it is common in existing code:
 "
 "   - it duplicates in ABAP what the system alias already expresses as
 "     configuration, so every new system (sandbox, second QA, project
 "     landscape) needs a code change and a transport
-"   - an unknown system must NEVER fall through to production. The ELSE
-"     branch below raises instead of guessing.
+"   - if such code exists, an unknown system must at least never fall
+"     through to production; the ELSE branch raises instead of guessing
 "
-" Prefer Example 2. Use this only where no system alias is maintained for
-" the service and the mapping genuinely has to live in code.
-"
-" DEV / QAS / PRD and EXAMPLE_RFC_* are neutral placeholders - replace them
-" with your own landscape's values.
+" Replace it with Example 2. DEV / QAS / PRD and EXAMPLE_RFC_* are
+" neutral placeholders.
 " ---------------------------------------------------------------------
-DATA(mapped_destination) = SWITCH rfcdest( sy-sysid
-                                           WHEN 'DEV' THEN 'EXAMPLE_RFC_DEV'
-                                           WHEN 'QAS' THEN 'EXAMPLE_RFC_QAS'
-                                           WHEN 'PRD' THEN 'EXAMPLE_RFC_PRD'
-                                           ELSE            'NONE' ).
-
-IF mapped_destination = 'NONE'.
-  " Fail loudly rather than silently routing an unrecognised system
-  " somewhere it does not belong.
-  DATA(unknown_system_messages) = mo_context->get_message_container( ).
-
-  " zsm_msg 011: No RFC destination is configured for system &1
-  unknown_system_messages->add_message( iv_msg_type   = 'E'
-                                        iv_msg_id     = 'ZSM_MSG'
-                                        iv_msg_number = '011'
-                                        iv_msg_v1     = CONV #( sy-sysid ) ).
-
-  RAISE EXCEPTION NEW /iwbep/cx_mgw_tech_exception( message_container = unknown_system_messages ).
-ENDIF.
+*DATA(mapped_destination) = SWITCH rfcdest( sy-sysid
+*                                           WHEN 'DEV' THEN 'EXAMPLE_RFC_DEV'
+*                                           WHEN 'QAS' THEN 'EXAMPLE_RFC_QAS'
+*                                           WHEN 'PRD' THEN 'EXAMPLE_RFC_PRD'
+*                                           ELSE            'NONE' ).
+*
+*IF mapped_destination = 'NONE'.
+*  DATA(unknown_system_messages) = mo_context->get_message_container( ).
+*
+*  " zsm_msg 011: No RFC destination is configured for system &1
+*  unknown_system_messages->add_message( iv_msg_type   = 'E'
+*                                        iv_msg_id     = 'ZSM_MSG'
+*                                        iv_msg_number = '011'
+*                                        iv_msg_v1     = CONV #( sy-sysid ) ).
+*
+*  RAISE EXCEPTION NEW /iwbep/cx_mgw_tech_exception( message_container = unknown_system_messages ).
+*ENDIF.
