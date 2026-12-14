@@ -15,8 +15,8 @@ A folder scope is the name of a topic folder in lower case, with an
 underscore or a hyphen (`dpc_ext`, `dpc-ext`, `data_model`), or the file
 name of a file in a topic folder in lower case, as is (`getentityset`) or
 with its CamelCase split by hyphens (`get-entity-set` for GetEntitySet.abap).
-A topic folder is a top-level folder in upper case (DPC_EXT, MPC_EXT, ODATA,
-BATCH, DATA_MODEL, DESTINATION, SYSTEM).
+A topic folder is a top-level folder in upper case (ADMINISTRATION, BATCH,
+DATA_MODEL, DESTINATION, DPC_EXT, MPC_EXT, ODATA, SYSTEM, TROUBLESHOOTING).
 
 The notes also list the rules of docs/Gateway-Development-Rules.md that were
 added or removed in the range, whose heading changed, or whose text changed
@@ -55,6 +55,8 @@ SCOPE_ALIASES = {
     "model": "DATA_MODEL",
     "stream": "DPC_EXT",
     "streams": "DPC_EXT",
+    "admin": "ADMINISTRATION",
+    "troubleshoot": "TROUBLESHOOTING",
 }
 AI_SCOPES = ("ai", "tools", "context7")
 
