@@ -38,7 +38,7 @@
 *& SE24 on your release.
 *&
 *& Activation : Standard ABAP (SAP_BASIS 758 SP03), 2026-12-14,
-*&              carrier zcl_zsm_dpc_runtime_set
+*&              activated, carrier zcl_zsm_dpc_7b_a
 *&---------------------------------------------------------------------
 
   METHOD /iwbep/if_mgw_appl_srv_runtime~get_entityset.
@@ -105,6 +105,9 @@
     " --- Variant A (ACTIVE): the Gateway utility -------------------
     " Simplest, and it maps OData property names for you where the model
     " already matches the ABAP component names.
+    " VERSION-DEPENDENT: data utility.
+    " NOT A RELEASED API - verify in your system.
+    " /IWBEP/CL_MGW_DATA_UTIL (GW Rule 11.1).
     /iwbep/cl_mgw_data_util=>orderby( EXPORTING it_order = it_order
                                       CHANGING  ct_data  = <entities> ).
 
@@ -119,8 +122,8 @@
 *           sort_mappings TYPE HASHED TABLE OF sort_mapping WITH UNIQUE KEY property.
 *
 *    DATA(sort_map) = VALUE sort_mappings(
-*        ( property = 'OrderNo'   field = 'ORDER_NO' )
-*        ( property = 'CreatedOn' field = 'ERDAT'    ) ).
+*        ( property = 'OrderNumber' field = 'ORDER_NUMBER' )
+*        ( property = 'CreatedOn'   field = 'ERDAT'        ) ).
 *
 *    DATA sort_order TYPE abap_sortorder_tab.
 *
@@ -140,7 +143,8 @@
 *    ENDIF.
 
     " --- Variant C: map property names, then use the utility -------
-    " Same allow-list rule. Never mutate it_order itself - it is an
+    " Same allow-list rule, with sort_map from Variant B. Never mutate
+    " it_order itself - it is an
     " IMPORTING parameter; build a local copy.
 *    DATA(mapped_order) = VALUE /iwbep/t_mgw_sorting_order( ).
 *
