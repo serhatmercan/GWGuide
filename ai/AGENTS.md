@@ -23,7 +23,7 @@ Names (`zsm` stands for your namespace): project `ZSM`, service `ZSM_SRV`, gener
 ## 2 Naming
 - 2.1 Name ABAP objects by ABAPGuide Rule 2.6
 - 2.2 Name the SEGW project after the namespace and the service with `_SRV` (verify)
-- 2.3 Keep the generated MPC and DPC class names
+- 2.3 Keep the generated MPC and DPC class names (verify)
 - 2.4 Name entity types in singular PascalCase, entity sets `<Type>Set`, and properties in PascalCase
 - 2.5 Name value-help sets `<Name>VHSet`
 - 2.6 Name navigation properties `<Source>To<Target>Nav`
@@ -46,7 +46,7 @@ Names (`zsm` stands for your namespace): project `ZSM`, service `ZSM_SRV`, gener
 - 4.7 Raise `zcx_zsm_` inside; convert to `/IWBEP/CX_MGW_*` in the DPC, with the cause as `previous`
 
 ## 5 Messages and Exceptions
-- 5.1 Raise the business exception for a rejected request and the technical exception for a failed system
+- 5.1 Raise the business exception for a rejected request and the technical exception for a failed system (verify)
 - 5.2 Fill the message container before raising, and pass it to the exception
 - 5.3 Take message texts from the message class `zsm_msg`
 - 5.4 Evaluate a BAPI `RETURN` table for `E`, `A` and `X` before you treat the call as successful
