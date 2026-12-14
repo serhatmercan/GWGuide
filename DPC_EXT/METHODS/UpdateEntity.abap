@@ -32,7 +32,7 @@
 *&---------------------------------------------------------------------
   " It performs NO write. Add your own persistence before using it; the
   " method still issues no commit (GW Rule 6.1).
-  METHOD xxx_update_entity.
+  METHOD xxxset_update_entity.
 
     DATA entity        LIKE er_entity.    " er_entity is a STRUCTURE here
     DATA bapi_messages TYPE bapiret2_t.
@@ -84,7 +84,7 @@
 *&---------------------------------------------------------------------
   " Shows the local-vs-remote branch. Only the remote branch may commit,
   " on its destination (GW Rule 6.4).
-  METHOD xxx_update_entity.
+  METHOD xxxset_update_entity.
 
     CONSTANTS function_module TYPE tfdir-funcname VALUE 'ZSM_FM_UPDATE_HEADER'.
 
