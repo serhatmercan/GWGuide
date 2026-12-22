@@ -12,7 +12,8 @@ tools/build_compact_rules.py; never edit it by hand. After a change to
 the rules file or to "Find It Fast", regenerate it, and run
 `python tools/build_compact_rules.py --check` before every commit that
 touches the rules, the table, ai/AGENTS.md or context7.json; it must
-pass. Every context7.json rule ends with "(GW Rule n.m)".
+pass. Every context7.json rule ends with "(GW Rule n.m)" or
+"(GW Rules n.m, n.m)".
 
 ## Purpose and scope
 - Practical classic SAP Gateway reference: SEGW, `MPC_EXT` / `DPC_EXT`,
