@@ -20,6 +20,8 @@
   line.
 - **Tested on:** Standard ABAP (SAP_BASIS 758 SP03), in carrier classes; no service was
   registered or called.
+- **Latest release:**
+  [v2026.12.14](https://github.com/serhatmercan/GWGuide/releases/tag/v2026.12.14).
 
 Working reference for building, extending and debugging **SEGW-based SAP Gateway services** —
 the `MPC_EXT` / `DPC_EXT` service model behind a large share of productive SAP Fiori
