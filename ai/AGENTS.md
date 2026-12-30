@@ -101,6 +101,7 @@ The files for a topic, and the rule sections that govern it. Paths are relative 
 - Scope: classic Gateway vs the modern service model; the model of a new service: CLASSIC-GATEWAY-VS-MODERN-SERVICE-MODEL.md (rule section 1)
 - OData V2 URIs, query options and SAP URL parameters: ODATA/README.md (rule sections 1, 11)
 - SEGW data model: entity types, sets, associations, function imports, media: DATA_MODEL/README.md (rule sections 2, 3)
+- Data types: `Edm.DateTime` vs `Edm.DateTimeOffset`, literals and JSON forms, decimals, amounts with `sap:unit`, conversion exits: DATA_MODEL/DataTypes.md (rule sections 3, 4)
 - Model annotations in `DEFINE` and the annotation helper class: MPC_EXT/METHODS/Define.abap, MPC_EXT/METHODS/UtilClass.abap (rule section 3)
 - Deep-entity types and nested component names: MPC_EXT/TYPES/Types.abap (rule section 3)
 - Single-entity read: converted keys, not found: DPC_EXT/METHODS/GetEntity.abap (rule sections 4, 5)

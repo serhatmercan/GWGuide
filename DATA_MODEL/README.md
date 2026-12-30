@@ -197,6 +197,7 @@ value help or a label does not show up in a Fiori app, `$metadata` is the first 
 ## Related
 
 - [`../docs/Gateway-Development-Rules.md`](../docs/Gateway-Development-Rules.md) — naming (section 2), model rules (section 3) and media streams (section 8)
+- [`DataTypes.md`](DataTypes.md) — dates, decimals, amounts and conversion exits in OData V2
 - [`../MPC_EXT/METHODS/Define.abap`](../MPC_EXT/METHODS/Define.abap) — model additions in `DEFINE`
 - [`../MPC_EXT/TYPES/Types.abap`](../MPC_EXT/TYPES/Types.abap) — deep structures for deep insert and expand
 - [`../README.md#security--authorization-boundary`](../README.md#security--authorization-boundary) — why model flags do not authorize

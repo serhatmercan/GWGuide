@@ -4,11 +4,11 @@
 
 - **57 numbered rules** in
   [`docs/Gateway-Development-Rules.md`](docs/Gateway-Development-Rules.md), sections 0–13. Each
-  stands as one line in [`ai/AGENTS.md`](ai/AGENTS.md) (9.0 KB) for AI assistants;
+  stands as one line in [`ai/AGENTS.md`](ai/AGENTS.md) (9.2 KB) for AI assistants;
   `python tools/build_compact_rules.py --check` keeps the file current
   ([For AI Assistants](#for-ai-assistants)).
-- **29 content files:** `DPC_EXT` 14, `MPC_EXT` 3, `ODATA` 3, `BATCH` 2, `DESTINATION` 2,
-  `ADMINISTRATION` 1, `DATA_MODEL` 1, `SYSTEM` 1, `TROUBLESHOOTING` 1, `docs` 1, plus the
+- **30 content files:** `DPC_EXT` 14, `MPC_EXT` 3, `ODATA` 3, `BATCH` 2, `DATA_MODEL` 2,
+  `DESTINATION` 2, `ADMINISTRATION` 1, `SYSTEM` 1, `TROUBLESHOOTING` 1, `docs` 1, plus the
   boundary map
   [`CLASSIC-GATEWAY-VS-MODERN-SERVICE-MODEL.md`](CLASSIC-GATEWAY-VS-MODERN-SERVICE-MODEL.md).
 - **Lifecycle:** `CLASSIC BUT STILL RELEVANT`. SEGW and OData V2 are documented as they run in
@@ -76,6 +76,7 @@ Topic → files and the sections of the Gateway rules that govern them.
 | Scope: classic Gateway vs the modern service model; the model of a new service | [CLASSIC-GATEWAY-VS-MODERN-SERVICE-MODEL.md](CLASSIC-GATEWAY-VS-MODERN-SERVICE-MODEL.md) | [§1](docs/Gateway-Development-Rules.md#1-scope-and-service-model) |
 | OData V2 URIs, query options and SAP URL parameters | [ODATA/README.md](ODATA/README.md) | [§1](docs/Gateway-Development-Rules.md#1-scope-and-service-model), [§11](docs/Gateway-Development-Rules.md#11-performance) |
 | SEGW data model: entity types, sets, associations, function imports, media | [DATA_MODEL/README.md](DATA_MODEL/README.md) | [§2](docs/Gateway-Development-Rules.md#2-naming), [§3](docs/Gateway-Development-Rules.md#3-model-mpc_ext) |
+| Data types: `Edm.DateTime` vs `Edm.DateTimeOffset`, literals and JSON forms, decimals, amounts with `sap:unit`, conversion exits | [DataTypes.md](DATA_MODEL/DataTypes.md) | [§3](docs/Gateway-Development-Rules.md#3-model-mpc_ext), [§4](docs/Gateway-Development-Rules.md#4-data-provider-dpc_ext) |
 | Model annotations in `DEFINE` and the annotation helper class | [Define.abap](MPC_EXT/METHODS/Define.abap), [UtilClass.abap](MPC_EXT/METHODS/UtilClass.abap) | [§3](docs/Gateway-Development-Rules.md#3-model-mpc_ext) |
 | Deep-entity types and nested component names | [Types.abap](MPC_EXT/TYPES/Types.abap) | [§3](docs/Gateway-Development-Rules.md#3-model-mpc_ext) |
 | Single-entity read: converted keys, not found | [GetEntity.abap](DPC_EXT/METHODS/GetEntity.abap) | [§4](docs/Gateway-Development-Rules.md#4-data-provider-dpc_ext), [§5](docs/Gateway-Development-Rules.md#5-messages-and-exceptions) |
@@ -123,6 +124,8 @@ CLASSIC-GATEWAY-VS-MODERN-SERVICE-MODEL.md
 CLAUDE.md                    instructions for AI assistants working here
 context7.json                Context7 configuration and rules
 DATA_MODEL/
+  DataTypes.md               Edm types: dates, times, decimals, amounts,
+                             conversion exits
   README.md                  SEGW data model: entity types, complex types,
                              function imports, media resources
 DESTINATION/
@@ -172,7 +175,7 @@ tools/
 | # | Topic | What you learn |
 |---|---|---|
 | 1 | [OData V2 reference](ODATA/README.md) | URI anatomy, query options, key and literal syntax, escaping |
-| 2 | [SEGW data model](DATA_MODEL/README.md) | Entity types, associations, complex types, function imports, media |
+| 2 | [SEGW data model](DATA_MODEL/README.md) · [data types](DATA_MODEL/DataTypes.md) | Entity types, associations, complex types, function imports, media; dates, decimals, amounts and conversion exits in V2 |
 | 3 | [Error & message handling](DPC_EXT/METHODS/Exception.abap) | Message container, business vs technical exceptions — **read this before the code that can fail** |
 | 4 | [`MPC_EXT` annotations](MPC_EXT/METHODS/Define.abap) · [helper class](MPC_EXT/METHODS/UtilClass.abap) | Labels, semantics, filter/sort flags, value help, media, tree tables |
 | 5 | [`GET_ENTITY`](DPC_EXT/METHODS/GetEntity.abap) | Key extraction, conversion exits, not-found behaviour |
