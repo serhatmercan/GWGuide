@@ -112,30 +112,30 @@ service binding / RAP / OData V4, and states what deliberately belongs elsewhere
 ## Repository Structure
 
 ```
-ADMINISTRATION/
+ADMINISTRATION/              tasks around a registered service
   README.md                  registration, system alias, ICF node,
                              metadata cache, versions, SEGW Redefine,
                              transport
-ai/
+ai/                          files for AI assistants
   AGENTS.md                  compact rule file, generated
-BATCH/
+BATCH/                       $batch requests and changesets
   Changeset.abap             CHANGESET_BEGIN / _PROCESS / _END, defer mode
   README.md                  $batch multipart requests and changesets
 CLASSIC-GATEWAY-VS-MODERN-SERVICE-MODEL.md
 CLAUDE.md                    instructions for AI assistants working here
 context7.json                Context7 configuration and rules
-DATA_MODEL/
+DATA_MODEL/                  SEGW data model and Edm data types
   DataTypes.md               Edm types: dates, times, decimals, amounts,
                              conversion exits
   README.md                  SEGW data model: entity types, complex types,
                              function imports, media resources
-DESTINATION/
+DESTINATION/                 routing to the backend: system alias, RFC
   Destination.abap           RFC destination / system alias resolution
   README.md                  system alias routing: ;o=, ;mo, default
                              alias, trusted RFC vs technical user
-docs/
+docs/                        the numbered Gateway rules
   Gateway-Development-Rules.md  binding coding rules, numbered
-DPC_EXT/
+DPC_EXT/                     data provider: DPC_EXT method bodies
   METHODS/
     CreateDeepEntity.abap    CREATE_DEEP_ENTITY, one and two levels
     CreateEntity.abap        CREATE_ENTITY (skeleton)
@@ -152,21 +152,21 @@ DPC_EXT/
     RuntimeGetEntitySet.abap generic runtime GET_ENTITYSET
     UpdateEntity.abap        UPDATE_ENTITY + local/remote LUW
 LICENSE
-MPC_EXT/
+MPC_EXT/                     model provider: DEFINE, helper class, types
   METHODS/
     Define.abap              DEFINE annotation examples
     UtilClass.abap           ZCL_ZSM_MPC_UTIL annotation helper
   TYPES/
     Types.abap               deep-entity type fragments
-ODATA/
+ODATA/                       OData V2 protocol and value-help sources
   README.md                  URI anatomy + OData V2 query reference
   StandardSearchHelps.md     standard SAP search helps (SHLP)
   ValueHelpSources.md        DDIC check/text tables for value helps
-SYSTEM/
+SYSTEM/                      caller identity and request context
   UserInfo.abap              request context, user identity
-TROUBLESHOOTING/
+TROUBLESHOOTING/             from a symptom to its cause and fix
   README.md                  symptom -> cause -> tool -> fix
-tools/
+tools/                       scripts: compact rules, release notes
   build_compact_rules.py     builds and checks ai/AGENTS.md
   release_notes.py           release notes grouped by folder
 ```
@@ -444,7 +444,7 @@ additional practical patterns — are welcome via PR.
 | [CDS-Cookbook](https://github.com/serhatmercan/CDS-Cookbook) | CDS and AMDP pattern library |
 | **GWGuide** (this repository) | SAP Gateway: SEGW and OData V2 |
 | [UIGuide](https://github.com/serhatmercan/UIGuide) | SAPUI5 and Fiori control and pattern reference |
-| [JSGuide](https://github.com/serhatmercan/JSGuide) | Plain JavaScript and browser APIs |
+| [JSGuide](https://github.com/serhatmercan/JSGuide) | JavaScript up to senior level: language, browser, Node.js, security, performance, testing |
 | [PYGuide](https://github.com/serhatmercan/PYGuide) | Python reference with verified outputs |
 
 ## Author
@@ -458,3 +458,5 @@ additional practical patterns — are welcome via PR.
 ## License
 
 MIT — see [`LICENSE`](LICENSE).
+
+**Trademarks:** SAP, ABAP and other SAP products and services mentioned here are trademarks or registered trademarks of SAP SE or its affiliates in Germany and other countries. This is an independent project, not affiliated with or endorsed by SAP.
