@@ -71,9 +71,13 @@ The key literal form depends on the EDM type:
 | `Edm.DateTime` | `datetime'…'` | `LogSet(datetime'2024-11-13T00:00:00')` |
 | Composite | `Name=value` pairs, comma-separated | `ItemSet(DocumentNumber='4500000000',ItemNumber='00010')` |
 
-Keys travel in **external** format — the ALPHA/conversion-exit-converted form the user sees.
-`io_tech_request_context->get_converted_keys( )` hands them to your DPC already converted to
-internal format; `get_keys( )` returns them raw. See
+A key in the URL is the value the client sends. When its property in the model has a
+conversion, for example the conversion exit of the data element, that value is in external
+format, such as a material number without leading zeros.
+`io_tech_request_context->get_converted_keys( )` converts each key inbound according to its
+property; a property flagged for no conversion is copied unchanged. `get_keys( )` returns the
+name-value pairs of the request without any conversion. Read the database with the converted
+keys (GW Rule 4.4); see
 [`../DPC_EXT/METHODS/GetEntity.abap`](../DPC_EXT/METHODS/GetEntity.abap).
 
 ## Navigation and `$expand`
