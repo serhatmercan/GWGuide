@@ -214,9 +214,9 @@
 
 
     " =================================================================
-    " Labels - PICK ONE. A text element is translatable; a static label
-    " is not. Applying both means the static one wins and the text
-    " element is pointless.
+    " Labels - from a text element or from the data element, never from
+    " a literal (GW Rule 3.2). A text element is translatable; a literal
+    " label is not.
     " =================================================================
     DATA(label_property) = model->get_entity_type( 'Header' )->get_property( 'Key' ).
 
@@ -225,7 +225,8 @@
     label_property->set_label_from_text_element( iv_text_element_symbol = '001'
                                                  io_object_ref          = me ).
 
-    " Static alternative:
+    " WRONG - DO NOT COPY.
+    " A literal label is not translatable (GW Rule 3.2).
 *        label_property->/iwbep/if_mgw_odata_annotatabl~create_annotation( sap_namespace
 *                      )->add( iv_key = label_annotation iv_value = 'Key' ).
 
@@ -365,7 +366,8 @@
                                                property          = 'Key'
                                                text_symbol       = '001' ).
 
-        " Static alternative:
+        " WRONG - DO NOT COPY.
+        " A literal label is not translatable (GW Rule 3.2).
 *        mpc_util->set_label( entity_name = 'Header'
 *                             property    = 'Key'
 *                             label       = 'Key' ).
