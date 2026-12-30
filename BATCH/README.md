@@ -82,11 +82,19 @@ Notes on the example:
 - **`X-CSRF-Token` is required** for `$batch`, because `$batch` is a `POST`. Fetch it first
   with a `GET` carrying `X-CSRF-Token: Fetch`, then send it back on the batch request.
 - The `GET` part sits **outside** the changeset; the two modifying operations sit inside it.
-- `Content-ID` identifies an operation within a changeset and allows later operations to
-  reference a preceding one (`$1`).
+- `Content-ID` identifies an operation within a changeset. The OData `$batch` format lets a
+  later operation reference a preceding one (`$1`). SAP Gateway resolves such a reference only
+  when the changeset is processed as a whole in defer mode (`CHANGESET_PROCESS`, see
+  [Changesets and the SAP LUW](#changesets-and-the-sap-luw)); outside defer mode, do not build
+  on `$1`.
 - Each inner request line is a **relative** URI — no leading slash, no service root.
 - A blank line separates each part's MIME headers from the embedded HTTP request, and the
   embedded request's headers from its body. Those blank lines are significant.
+
+> ⚠️ **VERSION-DEPENDENT: Content-ID references.** SAP's page
+> [$batch Processing](https://help.sap.com/doc/saphelp_nw75/7.5.5/en-US/94/a126519eff236ee10000000a445394/content.htm)
+> (NW 7.5) says that Content-ID referencing is supported only in defer mode. Check the
+> documentation of your `SAP_GWFND` release.
 
 ## Response
 
