@@ -210,7 +210,7 @@ METHOD define.
 ENDMETHOD.
 ```
 
-Take labels from text symbols or from the data element, never from a literal: labels are user-facing text ([ABAPGuide Rule 4.2](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#42-keep-user-facing-text-out-of-literals)). Check the exact method names of the model interfaces in your release **[verify]**.
+Take labels from text symbols or from the data element, never from a literal: labels are user-facing text ([ABAPGuide Rule 4.2](https://github.com/serhatmercan/ABAPGuide/blob/master/docs/ABAP-Development-Rules.md#42-keep-user-facing-text-out-of-literals)). The model methods used here and in [`../MPC_EXT/METHODS/Define.abap`](../MPC_EXT/METHODS/Define.abap) and [`../MPC_EXT/METHODS/UtilClass.abap`](../MPC_EXT/METHODS/UtilClass.abap), `set_label_from_text_element( )` among them, were activated in Standard ABAP (SAP_BASIS 758 SP03). Check their names and parameters on other releases **[verify: other releases]**.
 
 This is a team rule.
 
