@@ -17,7 +17,9 @@
   a set of fragments checked together. Of the 31 code bodies in the 20 `.abap` files, 22 are activated and 9 are
   syntax-checked only, because they read placeholder DDIC objects or classes that were not
   created; none is left unchecked. Each file records its result in an `Activation :` header
-  line.
+  line. "Syntax-checked only" means that the check reported a missing placeholder and the code
+  was neither activated nor run; for seven of the nine bodies the check was clean once stand-ins
+  replaced the placeholders.
 - **Tested on:** Standard ABAP (SAP_BASIS 758 SP03), in carrier classes; no service was
   registered or called.
 - **Context7:** indexed as `/serhatmercan/gwguide`, benchmark score 89 (as of 2026-12-23).
