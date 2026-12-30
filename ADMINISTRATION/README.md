@@ -143,6 +143,40 @@ Compatible additions stay in the current version. This is a team rule.
 > project depends on the release and was not verified for this guide. Check the documentation of
 > your `SAP_GWFND` release.
 
+## Extend a service with the SEGW function Redefine
+
+In SEGW, **Redefine** builds a new project on top of an existing service. SAP Help describes the
+result as a new model provider class that includes the MPC of the source service, and a new data
+provider class that inherits from the DPC of the source service. The new project can add a
+property to an existing entity, a new entity, a new function import, or an association with its
+navigation property. The model is extended in the new `MPC_EXT`, the runtime behaviour in the new
+`DPC_EXT`, and conversion exits work for the added properties without code
+([Extending an OData Service Using Service Builder](https://help.sap.com/doc/saphelp_nw75/7.5.5/en-US/c9/72141b977a4182930c192bfaf2c0b1/content.htm)).
+
+The same page lists these limits:
+
+- the RFC mapping editor cannot be used to generate the DPC;
+- a composed service cannot be redefined;
+- a service from another BEP system cannot be redefined;
+- DDIC binding is not supported when the backend system is not the system that runs the
+  Gateway components;
+- for an entity bound to a DDIC structure, SEGW does not let you change the ABAP type of a
+  property.
+
+Choose the change by who owns the source and who consumes the service. These are team rules:
+
+| Situation | Change |
+|---|---|
+| A service you do not own, for example an SAP service, needs more fields or operations | Redefine it into a project of your own |
+| Your service changes in a way that breaks its consumers | A new version of the same service (see [Service versions](#service-versions)) |
+| Different consumers need a different model or different authorization | A new service |
+
+"Redefine a method" is something else: it means overriding one method of the generated class in
+`MPC_EXT` or `DPC_EXT` (GW Rules 3.2 and 4.1).
+
+> ⚠️ **VERSION-DEPENDENT: SEGW Redefine.** The description and the limits come from the SAP Help
+> page for SAP NetWeaver 7.5. Check the documentation of your `SAP_GWFND` release.
+
 ## Transport the registration
 
 Registering a service creates repository objects on the Gateway system. SAP Help states that this

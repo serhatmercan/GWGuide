@@ -92,7 +92,7 @@ Topic → files and the sections of the Gateway rules that govern them.
 | RFC destinations and the system alias; routing with `;o=`, `;mo`, default alias, trusted RFC | [DESTINATION/README.md](DESTINATION/README.md), [Destination.abap](DESTINATION/Destination.abap) | [§10](docs/Gateway-Development-Rules.md#10-destinations-and-system-alias) |
 | Caller identity and request metadata | [UserInfo.abap](SYSTEM/UserInfo.abap) | [§7](docs/Gateway-Development-Rules.md#7-security) |
 | Value helps: search helps and DDIC sources | [StandardSearchHelps.md](ODATA/StandardSearchHelps.md), [ValueHelpSources.md](ODATA/ValueHelpSources.md), [GetEntitySet.abap](DPC_EXT/METHODS/GetEntitySet.abap) | [§2](docs/Gateway-Development-Rules.md#2-naming), [§7](docs/Gateway-Development-Rules.md#7-security) |
-| Administration: registration, system alias, ICF node, metadata cache, versions, transport | [ADMINISTRATION/README.md](ADMINISTRATION/README.md) | [§2](docs/Gateway-Development-Rules.md#2-naming), [§7](docs/Gateway-Development-Rules.md#7-security), [§10](docs/Gateway-Development-Rules.md#10-destinations-and-system-alias) |
+| Administration: registration, system alias, ICF node, metadata cache, versions, SEGW Redefine, transport | [ADMINISTRATION/README.md](ADMINISTRATION/README.md) | [§2](docs/Gateway-Development-Rules.md#2-naming), [§7](docs/Gateway-Development-Rules.md#7-security), [§10](docs/Gateway-Development-Rules.md#10-destinations-and-system-alias) |
 | Troubleshooting: symptom, cause, tool and fix; error logs, traces, short dumps | [TROUBLESHOOTING/README.md](TROUBLESHOOTING/README.md) | [§4](docs/Gateway-Development-Rules.md#4-data-provider-dpc_ext), [§5](docs/Gateway-Development-Rules.md#5-messages-and-exceptions), [§6](docs/Gateway-Development-Rules.md#6-transaction-sap-luw) |
 | Testing, quality gates and AI assistance | [Gateway-Development-Rules.md](docs/Gateway-Development-Rules.md) | [§12](docs/Gateway-Development-Rules.md#12-testing), [§13](docs/Gateway-Development-Rules.md#13-quality-gates-and-ai-assistance) |
 
@@ -114,7 +114,8 @@ service binding / RAP / OData V4, and states what deliberately belongs elsewhere
 ```
 ADMINISTRATION/
   README.md                  registration, system alias, ICF node,
-                             metadata cache, versions, transport
+                             metadata cache, versions, SEGW Redefine,
+                             transport
 ai/
   AGENTS.md                  compact rule file, generated
 BATCH/
@@ -190,7 +191,7 @@ tools/
 | 14 | [Value helps](ODATA/StandardSearchHelps.md) · [sources](ODATA/ValueHelpSources.md) | Search helps and DDIC tables behind a value help |
 | 15 | [Request context](SYSTEM/UserInfo.abap) | Authenticated identity vs client-supplied request metadata |
 | 16 | [`$batch`](BATCH/README.md) · [changeset methods](BATCH/Changeset.abap) | Multipart requests, changesets, changeset atomicity, defer mode |
-| 17 | [Administration](ADMINISTRATION/README.md) | Registering and activating a service, system alias, ICF node, cache, transport |
+| 17 | [Administration](ADMINISTRATION/README.md) | Registering and activating a service, system alias, ICF node, cache, versions, SEGW Redefine, transport |
 | 18 | [Troubleshooting](TROUBLESHOOTING/README.md) | From a symptom to its cause: error logs, traces, and the rule behind each fix |
 
 ## Quick OData V2 Reference
