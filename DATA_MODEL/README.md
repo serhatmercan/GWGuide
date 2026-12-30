@@ -35,7 +35,7 @@ An **entity type** is the structure. An **entity set** is the addressable collec
 | `Name` | External (OData) property name, e.g. `DocumentId` |
 | `Is Key` | Part of the entity key — mandatory for at least one property |
 | `Edm Core Type` | `Edm.String`, `Edm.DateTime`, `Edm.Time`, `Edm.Decimal`, `Edm.Boolean`, `Edm.Guid`, … |
-| `Precision` / `Scale` | Required for `Edm.DateTime` (7) and `Edm.Decimal` |
+| `Precision` / `Scale` | Digits and decimal places of an `Edm.Decimal` (fixed precision and scale). For `Edm.DateTime` the URI literal allows up to seven fractional-second digits (`datetime'yyyy-mm-ddThh:mm[:ss[.fffffff]]'`), both from the OData V2 specification, page "Overview" (odata.org); what `Precision` changes for it in SEGW, and its default, **[verify]** |
 | `Max Length` | Length for `Edm.String` |
 | `Creatable` / `Updatable` / `Sortable` / `Nullable` / `Filterable` | Metadata flags — see the warning below |
 | `Unit Property Name` | Points at the currency/UoM property |
@@ -50,7 +50,7 @@ Example entity type `Document` (media, see below):
 | `DocumentId` | ✔ | `Edm.String` | 32 | `DOCUMENT_ID` |
 | `FileName` | | `Edm.String` | 128 | `FILE_NAME` |
 | `MimeType` | | `Edm.String` | 127 | `MIME_TYPE` |
-| `CreatedOn` | | `Edm.DateTime` (Prec. 7) | | `CREATED_ON` |
+| `CreatedOn` | | `Edm.DateTime` | | `CREATED_ON` |
 | `CreatedAt` | | `Edm.Time` | | `CREATED_AT` |
 | `CreatedBy` | | `Edm.String` | 12 | `CREATED_BY` |
 | `Url` | | `Edm.String` | 255 | `URL` |
